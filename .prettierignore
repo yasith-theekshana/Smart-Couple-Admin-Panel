@@ -1,0 +1,5 @@
+dist
+package-lock.json
+STATUS.md
+playwright-report
+test-results
