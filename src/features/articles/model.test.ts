@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  articleSchema,
+  articleLanguage,
+  articleSchemaFor,
   emptyForm,
   filterArticles,
   httpsUrl,
   localized,
   payload,
+  selectedContent,
   type Summary,
 } from './model';
 import { validConfiguration, databaseError } from '@/lib/supabase';
@@ -17,7 +19,22 @@ const valid = {
   content_fr: '**Bonjour**',
   category: 'Communication',
 };
+const articleSchema = articleSchemaFor('fr');
 describe('article contract', () => {
+  it('supports English-only publication, requires both translations when selected, and preserves legacy data', () => {
+    const english = { ...valid, title_en: 'Together', summary_en: 'Summary', content_en: 'Body' };
+    const englishOnly = selectedContent(english, 'en');
+    expect(articleSchemaFor('en').safeParse(englishOnly).success).toBe(true);
+    expect(payload(englishOnly, 'draft').title_fr).toBeNull();
+    expect(localized(englishOnly, 'title', 'fr')).toBe('Together');
+    expect(articleSchemaFor('both').safeParse(english).success).toBe(true);
+    expect(articleSchemaFor('both').safeParse(valid).success).toBe(false);
+    const legacy = { ...valid, title_en: 'Together' };
+    expect(articleLanguage(legacy)).toBe('legacy');
+    expect(articleSchemaFor('legacy').safeParse(selectedContent(legacy, 'legacy')).success).toBe(
+      true,
+    );
+  });
   it('requires French content and category even for drafts', () => {
     expect(articleSchema.safeParse(emptyForm).success).toBe(false);
     expect(articleSchema.safeParse({ ...valid, category: ' '.repeat(62) }).success).toBe(false);

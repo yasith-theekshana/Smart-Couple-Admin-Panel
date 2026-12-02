@@ -82,7 +82,9 @@ export function Dashboard() {
                     <li key={row.id}>
                       <div>
                         <Link to={`/articles/${row.id}/edit`}>
-                          {(lang === 'en' && row.title_en) || row.title_fr}
+                          {(lang === 'en' ? row.title_en : row.title_fr) ||
+                            row.title_fr ||
+                            row.title_en}
                         </Link>
                         <span>
                           {category(row.category)} · {date(row.updated_at)}

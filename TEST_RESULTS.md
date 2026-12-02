@@ -38,3 +38,11 @@ No disposable Supabase server was listening locally, and Supabase CLI, Docker an
 - PostgreSQL session-role checks, using a verified noneditor claim, verified production reader exclusion for drafts and unpublished articles, the published query, visibility of edits and editorial RPC rejection. Anonymous protected web access and published-article Data API denial passed. The browser mobile-user denial and unauthorized-write regression checks also passed in the simulated Chromium and disposable SQL suites respectively.
 - Final local run passed lint, strict typecheck, Vitest 7/7, the build, Chromium 5/5 with intercepted endpoints, the canonical disposable PostgreSQL SQL suite and the supplemental isolation SQL suite. The build retains the documented Rollup warnings.
 - Android rendering and live password-recovery email delivery were outside the verified paths. The mobile article flag remains off by default.
+
+## Article language selection
+
+Passed local lint, strict typecheck, 8 Vitest tests, 6 Chromium tests with intercepted requests, the production build, and targeted Dart analysis. Disposable PostgreSQL accepted English-only rows, rejected incomplete rows, and retained existing partial translations. Both SQL security suites passed after the new migration. Production records migration 20261202000300 and its validated constraint. An English-only draft inserted under the authenticated editorial role passed and was rolled back. The Flutter reader release remains pending.
+
+## Production cover uploads
+
+Production migration 20261202000400 created the article-covers bucket and editorial upload policy. The live editor account successfully uploaded a PNG through the Storage API. The public URL returned HTTP 200, image/png and the expected bytes. The fixture was removed and existing articles were preserved.

@@ -28,7 +28,7 @@ export function ArticleMarkdown({ value }: { value: string }) {
   );
 }
 
-export function Reader({ article }: { article: Form }) {
+export function Reader({ article, coverPreview }: { article: Form; coverPreview?: string }) {
   const [language, setLanguage] = useState<'fr' | 'en'>('fr');
   const { t, category } = useLocale();
   return (
@@ -47,8 +47,13 @@ export function Reader({ article }: { article: Form }) {
         </label>
       </header>
       <article lang={language} className="reader-body">
-        {article.cover_image_url && httpsUrl(article.cover_image_url.trim()) && (
-          <Cover url={article.cover_image_url.trim()} />
+        {coverPreview ? (
+          <div className="cover">
+            <img src={coverPreview} alt="" />
+          </div>
+        ) : (
+          article.cover_image_url &&
+          httpsUrl(article.cover_image_url.trim()) && <Cover url={article.cover_image_url.trim()} />
         )}
         {article.category && <span className="reader-category">{category(article.category)}</span>}
         <h2>{localized(article, 'title', language) || t('title')}</h2>

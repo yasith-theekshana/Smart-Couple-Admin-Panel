@@ -21,7 +21,7 @@ async function backend(page: Page, options: { allowed?: boolean; failSave?: bool
     token_type: 'bearer',
     user,
   };
-  await page.route('http://127.0.0.1:54321/**', async (route) => {
+  await page.route('https://supabase.example.test/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
@@ -56,6 +56,8 @@ async function backend(page: Page, options: { allowed?: boolean; failSave?: bool
     if (url.pathname.endsWith('/logout')) return respond({});
     if (url.pathname.endsWith('/user')) return respond(user);
     if (url.pathname.endsWith('/is_article_admin')) return respond(options.allowed ?? true);
+    if (method === 'POST' && url.pathname.startsWith('/storage/v1/object/article-covers/'))
+      return respond({ Key: url.pathname.split('/').slice(-2).join('/') });
     if (!url.pathname.endsWith('/relationship_articles')) return respond({}, 404);
     if (method === 'GET') return respond(url.searchParams.has('id') ? row : row ? [row] : []);
     if (method === 'DELETE') {
@@ -137,6 +139,11 @@ test('creates, previews, edits, publishes, filters, unpublishes and confirms del
   page,
 }) => {
   await backend(page, { failSave: true });
+  const uploaded: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/storage/v1/object/article-covers/'))
+      uploaded.push(request.url());
+  });
   await page.goto('/login');
   await login(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
@@ -146,20 +153,42 @@ test('creates, previews, edits, publishes, filters, unpublishes and confirms del
   await page.locator('#article-title_fr').fill('À deux');
   await page.locator('#article-summary_fr').fill('Résumé français');
   await page.locator('#article-content_fr').fill('## Écouter');
+  await page.getByLabel('Article language').selectOption('both');
   await page.locator('#article-title_en').fill('Together');
+  await page.locator('#article-summary_en').fill('English summary');
+  await page.locator('#article-content_en').fill('English body');
   await page.locator('#article-category').fill('Communication');
+  await page.getByLabel('Cover image', { exact: true }).setInputFiles({
+    name: 'cover.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aJi8AAAAASUVORK5CYII=',
+      'base64',
+    ),
+  });
+  await expect(page.locator('.reader img[src^="blob:"]')).toBeVisible();
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'Keep editing' }).click();
+  const saved = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' && request.url().includes('/rest/v1/relationship_articles'),
+  );
   await page.getByRole('button', { name: 'Save draft' }).click();
+  // The first article write fails after Storage accepts the image.
   await expect(page.getByRole('alert')).toHaveText('The database rejected the article fields.');
   await expect(page.locator('#article-title_fr')).toHaveValue('À deux');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Article saved.')).toBeVisible();
+  expect(uploaded).toHaveLength(1);
+  const fileName = uploaded[0].split('/').at(-1);
+  expect((await saved).postDataJSON().cover_image_url).toContain(
+    '/storage/v1/object/public/article-covers/' + fileName,
+  );
   await page.getByRole('link', { name: 'Preview' }).click();
   await page.getByLabel('Content language').selectOption('en');
   await expect(page.getByRole('heading', { name: 'Together' })).toBeVisible();
-  await expect(page.getByText('Résumé français')).toBeVisible();
+  await expect(page.getByText('English summary')).toBeVisible();
   await page.getByRole('link', { name: 'Articles', exact: true }).click();
   await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await page.locator('#article-title_en').fill('Growing together');
@@ -182,6 +211,23 @@ test('creates, previews, edits, publishes, filters, unpublishes and confirms del
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('Article deleted.')).toBeVisible();
   await expect(page.getByText('No articles yet.')).toBeVisible();
+});
+test('saves an English-only draft and shows it in the French preview', async ({ page }) => {
+  await backend(page);
+  await page.goto('/login');
+  await login(page);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.getByRole('link', { name: 'Create article' }).first().click();
+  await page.getByLabel('Article language').selectOption('en');
+  await expect(page.locator('#article-title_fr')).toHaveCount(0);
+  await page.locator('#article-title_en').fill('English-only article');
+  await page.locator('#article-summary_en').fill('English summary');
+  await page.locator('#article-content_en').fill('English body');
+  await page.locator('#article-category').fill('Communication');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Article saved.')).toBeVisible();
+  await page.getByRole('link', { name: 'Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'English-only article' })).toBeVisible();
 });
 test('requests a recovery link and exchanges a PKCE callback before password update', async ({
   page,

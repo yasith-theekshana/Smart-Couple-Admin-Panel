@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useBeforeUnload, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -7,13 +7,17 @@ import { useAuth } from '@/features/auth/session';
 import { Confirm, Notice } from '@/components/ui';
 import { useLocale, type Message } from '@/locales';
 import { writeArticle } from './api';
+import { acceptedCoverTypes, coverFileError, uploadCover } from './cover-upload';
 import {
-  articleSchema,
+  articleLanguage,
+  articleSchemaFor,
   emptyForm,
   knownCategories,
   limits,
+  selectedContent,
   toForm,
   type Article,
+  type ArticleLanguage,
   type Field,
   type Form,
   type Status,
@@ -95,6 +99,10 @@ function Editor({
   const categories = useArticles();
   const [existing, setExisting] = useState(article);
   const [message, setMessage] = useState('');
+  const [coverFile, setCoverFile] = useState<File>();
+  const [coverIssue, setCoverIssue] = useState<string>();
+  const [coverPreview, setCoverPreview] = useState<string>();
+  const uploadedCover = useRef<{ file: File; url: string }>(undefined);
   const allowLeave = useRef(false);
   const {
     register,
@@ -102,22 +110,34 @@ function Editor({
     reset,
     handleSubmit,
     setError,
+    clearErrors,
     setValue,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm<Form>({
-    defaultValues: article ? toForm(article) : emptyForm,
+  } = useForm<Form & { language: ArticleLanguage }>({
+    defaultValues: article
+      ? { ...toForm(article), language: articleLanguage(toForm(article)) }
+      : { ...emptyForm, language: 'fr' },
   });
   const values = watch();
-  const blocker = useBlocker(() => isDirty && !allowLeave.current);
+  const language = values.language;
+  useEffect(() => {
+    if (!coverFile) return;
+    const url = URL.createObjectURL(coverFile);
+    setCoverPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [coverFile]);
+  const hasChanges = isDirty || !!coverFile;
+  const blocker = useBlocker(() => hasChanges && !allowLeave.current);
   useBeforeUnload((event) => {
-    if (isDirty && !allowLeave.current) {
+    if (hasChanges && !allowLeave.current) {
       event.preventDefault();
       event.returnValue = '';
     }
   });
   const submit = handleSubmit(async (form, event) => {
     setMessage('');
-    const parsed = articleSchema.safeParse(form);
+    if (coverIssue) return;
+    const parsed = articleSchemaFor(form.language).safeParse(selectedContent(form, form.language));
     if (!parsed.success) {
       parsed.error.issues.forEach((issue, index) =>
         setError(issue.path[0] as Field, { message: issue.message }, { shouldFocus: index === 0 }),
@@ -129,7 +149,15 @@ function Editor({
         HTMLButtonElement | null | undefined;
       const status: Status =
         submitter?.value === 'published' ? 'published' : (existing?.status ?? 'draft');
-      await writeArticle(client, { form: parsed.data, status, existing });
+      if (coverFile && uploadedCover.current?.file !== coverFile) {
+        uploadedCover.current = { file: coverFile, url: await uploadCover(client, coverFile) };
+      }
+      const coverUrl = coverFile ? uploadedCover.current?.url : parsed.data.cover_image_url;
+      await writeArticle(client, {
+        form: { ...parsed.data, cover_image_url: coverUrl ?? '' },
+        status,
+        existing,
+      });
       allowLeave.current = true;
       reset(form);
       void cache.invalidateQueries({ queryKey: ['articles'] });
@@ -188,7 +216,7 @@ function Editor({
         ) : (
           <input
             {...attributes}
-            type={name === 'cover_image_url' ? 'url' : 'text'}
+            type="text"
             list={name === 'category' ? 'article-categories' : undefined}
           />
         )}
@@ -213,7 +241,10 @@ function Editor({
               const latest = await reload();
               if (latest) {
                 setExisting(latest);
-                reset(toForm(latest));
+                setCoverFile(undefined);
+                setCoverIssue(undefined);
+                const loaded = toForm(latest);
+                reset({ ...loaded, language: articleLanguage(loaded) });
                 setMessage('');
               }
             }}
@@ -222,23 +253,72 @@ function Editor({
           </button>
         )}
         <section className="panel section stack">
-          <h2>{t('frenchContent')}</h2>
-          <p className="muted">{t('requiredFrench')}</p>
-          {field('title_fr', 'title')}
-          {field('summary_fr', 'summary', true)}
-          {field('content_fr', 'content', true)}
+          <label>
+            {t('articleLanguage')}
+            <select {...register('language', { onChange: () => clearErrors() })}>
+              <option value="fr">{t('french')}</option>
+              <option value="en">{t('english')}</option>
+              <option value="both">{t('bothLanguages')}</option>
+              {existing && articleLanguage(toForm(existing)) === 'legacy' && (
+                <option value="legacy">{t('existingTranslation')}</option>
+              )}
+            </select>
+          </label>
+          <p className="muted">
+            {t(language === 'legacy' ? 'existingTranslationHelp' : 'articleLanguageHelp')}
+          </p>
         </section>
-        <section className="panel section stack">
-          <h2>{t('englishContent')}</h2>
-          <p className="muted">{t('fallback')}</p>
-          {field('title_en', 'title')}
-          {field('summary_en', 'summary', true)}
-          {field('content_en', 'content', true)}
-        </section>
+        {language !== 'en' && (
+          <section className="panel section stack">
+            <h2>{t('frenchContent')}</h2>
+            {field('title_fr', 'title')}
+            {field('summary_fr', 'summary', true)}
+            {field('content_fr', 'content', true)}
+          </section>
+        )}
+        {language !== 'fr' && (
+          <section className="panel section stack">
+            <h2>{t('englishContent')}</h2>
+            {field('title_en', 'title')}
+            {field('summary_en', 'summary', true)}
+            {field('content_en', 'content', true)}
+          </section>
+        )}
         <section className="panel section stack">
           <h2>{t('metadata')}</h2>
           {field('category', 'category')}
-          {field('cover_image_url', 'coverUrl')}
+          <label>
+            {t('coverUpload')}
+            <input
+              type="file"
+              accept={acceptedCoverTypes}
+              disabled={isSubmitting}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (!file) return;
+                const issue = coverFileError(file);
+                setCoverIssue(issue);
+                if (!issue) setCoverFile(file);
+              }}
+            />
+          </label>
+          <p className="muted">{coverFile?.name ?? t('coverUploadHelp')}</p>
+          {coverIssue && <Notice message={coverIssue} />}
+          {(coverFile || values.cover_image_url || coverIssue) && (
+            <button
+              className="button fit"
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                setCoverFile(undefined);
+                setCoverIssue(undefined);
+                setValue('cover_image_url', '', { shouldDirty: true });
+              }}
+            >
+              {t('removeCover')}
+            </button>
+          )}
           <datalist id="article-categories">
             {[
               ...new Set([
@@ -264,7 +344,10 @@ function Editor({
         </div>
       </form>
       <div className="editor-preview">
-        <Reader article={values} />
+        <Reader
+          article={selectedContent(values, language)}
+          coverPreview={coverFile ? coverPreview : undefined}
+        />
       </div>
       {blocker.state === 'blocked' && (
         <Confirm

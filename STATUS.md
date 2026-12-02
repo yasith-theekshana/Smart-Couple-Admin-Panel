@@ -54,3 +54,30 @@
 - Final local checks passed lint, typecheck, Vitest 7/7, production build, intercepted Chromium 5/5, and both disposable SQL suites.
 - Files updated: STATUS.md, TEST_RESULTS.md, DEPLOYMENT_GUIDE.md and LIVE_SUPABASE_RUNBOOK.md. Mobile STATUS.md was appended when the migration was deployed. No application or mobile UI change. Local Vite returned HTTP 200. Website remains local.
 - Remaining: Android reader rendering with ENABLE_RELATIONSHIP_ARTICLES=true, live password-recovery email and password rotation before any public website release. Recovery checkpoint on admin main: checkpoint/pre-live-supabase-20261202 at 6a170a6.
+
+## 2026-12-02 19:13:17 +05:30 · Article language selection
+- Started on live-supabase-integration at d3e8c13. Added French, English and Both support in the editor and coordinated the local canonical Supabase migration with Flutter reader fallback. Production rollout is pending approval.
+
+## 2026-12-02 19:16:36 +05:30 · Article language selection verified locally
+- The editor offers French, English and Both, validates the chosen fields, and preserves legacy partial translations. Admin preview and Flutter reader fall back to the available language.
+- Verification passed: lint, strict typecheck, 8 Vitest tests, 6 intercepted Chromium tests, Vite build, targeted Dart analysis, canonical and supplemental SQL suites, and disposable checks for English-only and legacy records.
+- Production still requires the canonical migration 20261202000300 and the updated mobile reader before English-only articles are published. No production change or GitHub push in this phase.
+
+## 2026-12-02 19:23:25 +05:30 · Production article language migration
+- Applied only canonical migration 20261202000300_article_language_selection.sql to rcloiccaojcbohrfcjxx after an exact isolated dry run. The live article table had zero rows at preflight. No unrelated migrations, roles, seeds or vault changes were applied.
+- Production verification passed: recorded migration, validated language constraint, and English-only draft insert under the editorial authenticated role. Verification draft was rolled back. Updated Flutter reader release remains pending.
+
+## 2026-12-02 19:28:08 +05:30 · Cover image troubleshooting
+- Confirmed the saved cover points to a Google share page that returns HTML after redirects. Added a public direct-image URL hint and visible failed-load feedback in the preview.
+- Lint, typecheck, 8 unit tests and build passed locally. Replacing the production cover requires the intended image file URL.
+
+## 2026-12-02 19:36:08 +05:30 · Article cover upload implementation
+- Replaced the link input with a file picker and local preview. Added the canonical article-covers Storage migration for public image reads and editorial-only uploads. Production approval is pending.
+
+## 2026-12-02 19:41:15 +05:30 · Article cover upload verified locally
+- Passed lint, strict typecheck, 8 unit tests, production build and all 6 simulated Chromium tests. Chromium covered file preview, uploaded URL persistence and reuse after a failed article save. Disposable PostgreSQL checked bucket settings and denial for unauthenticated and noneditor uploads.
+- Migration 20261202000400 remains local pending approval. Existing cover URLs are retained and cover objects are publicly readable by URL.
+
+## 2026-12-02 19:43:54 +05:30 · Production article cover storage
+- Applied only 20261202000400_article_cover_storage.sql to rcloiccaojcbohrfcjxx after an isolated dry run. The article-covers bucket was absent at preflight. No unrelated migrations, role, seed, or vault changes were applied.
+- Live verification passed: the authenticated editorial user uploaded a test PNG, its public URL returned the expected bytes and image type, and the temporary object was removed through Storage. No article records were changed.

@@ -168,7 +168,9 @@ export function ArticlesPage() {
                         </td>
                         <th scope="row">
                           <Link to={`/articles/${row.id}/edit`}>
-                            {(lang === 'en' && row.title_en) || row.title_fr}
+                            {(lang === 'en' ? row.title_en : row.title_fr) ||
+                              row.title_fr ||
+                              row.title_en}
                           </Link>
                         </th>
                         <td>{category(row.category)}</td>

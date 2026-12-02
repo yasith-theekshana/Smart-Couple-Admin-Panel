@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BookOpen, ImageOff } from 'lucide-react';
 import { useLocale } from '@/locales';
 import { httpsUrl, type Status } from '@/features/articles/model';
@@ -33,14 +33,13 @@ export function Empty({ message = 'empty' }: { message?: string }) {
 export function Cover({ url, compact = false }: { url?: string | null; compact?: boolean }) {
   const { t } = useLocale();
   const safe = url && httpsUrl(url);
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const failed = !!safe && failedUrl === safe;
   return (
     <div className={compact ? 'cover compact' : 'cover'}>
-      <span
-        className="cover-fallback"
-        role={safe && !compact ? 'img' : undefined}
-        aria-label={safe && !compact ? t('coverUnavailable') : undefined}
-      >
+      <span className="cover-fallback">
         <ImageOff aria-hidden="true" />
+        {failed && !compact && <span role="status">{t('coverUnavailable')}</span>}
       </span>
       {safe && (
         <img
@@ -49,9 +48,8 @@ export function Cover({ url, compact = false }: { url?: string | null; compact?:
           alt=""
           referrerPolicy="no-referrer"
           loading="lazy"
-          onError={(event) => {
-            event.currentTarget.hidden = true;
-          }}
+          hidden={failed}
+          onError={() => setFailedUrl(safe)}
         />
       )}
     </div>

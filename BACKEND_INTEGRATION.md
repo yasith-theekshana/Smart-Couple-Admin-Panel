@@ -12,6 +12,10 @@ Canonical contract in the Flutter repository: ADMIN_PANEL_INTEGRATION.md, supaba
 
 ## Mobile reader
 
+The cover picker uploads JPEG, PNG or WebP files up to 5 MiB after the article form validates. Production migration `20261202000400_article_cover_storage.sql` provisions the `article-covers` bucket and restricts uploads to verified editorial administrators. Each file gets a unique key and its public HTTPS URL is stored in the existing `cover_image_url` column. The mobile reader uses that URL as before. Cover URLs can be read by anyone who knows them, including for drafts. Removing a cover unlinks it from the article. Files already uploaded remain in Storage for manual cleanup.
+
+Production migration `20261202000300_article_language_selection.sql` allows English-only articles. The admin editor offers French, English, and Both and requires a complete title, summary, and body for each selected language. An existing partial English translation remains editable. Saving a single language stores null in the other translation's fields. Deploy the updated Flutter reader before publishing English-only articles to readers whose older app version assumes French fields are always present. The updated reader falls back field by field in either direction.
+
 The Flutter publishedArticlesProvider queries relationship_articles with status=published. The list selects id, title_fr, title_en, summary_fr, summary_en, category, cover_image_url and published_at in published_at descending then id order in pages of 100. Detail adds both content fields, filters by UUID, and limits to one row. Each English field falls back to its French counterpart. Markdown images are suppressed in the mobile reader and this editor preview. The Flutter build flag ENABLE_RELATIONSHIP_ARTICLES defaults to false.
 
 ## Verification
