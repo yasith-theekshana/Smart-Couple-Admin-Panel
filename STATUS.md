@@ -24,3 +24,12 @@
 - Verification — npm install, npm run lint, npm run typecheck, npm run test (7/7), npm run test:e2e (5/5), npm run build, and node --check scripts/verify-article-lifecycle.mjs passed. The executable override used preinstalled Chromium. Build warnings are documented.
 - Boundaries — live catalog, real disposable Supabase REST and Auth recovery delivery, Android rendering and hosting remain unverified. The mobile reader flag defaults off. Frontend deployment, production migrations and administrator assignment await approval. No production changes.
 - Next — checkpoint the local repository, then provision a disposable Supabase runtime and verify the reader lifecycle with approved test identities.
+
+## 2026-12-02 09:52:36 +05:30 · Local checkpoint and development close
+- Objective and Git — preserve the independent application and verification record on main. Application checkpoint f508550.
+- Files — modified STATUS.md only in this closing entry. Copied font licenses had trailing whitespace normalized before the application checkpoint. Earlier status entries are preserved.
+- Features — editorial workspace, authentication and recovery, localized content tools, secured preview and production build are implemented. The first checkpoint contains all project documentation and test sources.
+- Backend and migration — application uses the existing project public configuration from ignored .env.local. Production 0800 is pending according to mobile records and missing-object API responses.
+- Verification — staged whitespace check passed after normalizing the licenses. Prior verification entry and TEST_RESULTS.md record the passing frontend and SQL results and the live checks still pending.
+- Known issues and remaining work — phase history was recorded in grouped entries. Real disposable Supabase Auth/REST, Android reader verification and authorized live catalog checks remain pending.
+- Deployment and next step — local checkpoint only. Start a disposable Supabase stack and run the documented lifecycle checks before requesting article-only production deployment and administrator assignment.
