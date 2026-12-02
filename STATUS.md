@@ -33,3 +33,24 @@
 - Verification — staged whitespace check passed after normalizing the licenses. Prior verification entry and TEST_RESULTS.md record the passing frontend and SQL results and the live checks still pending.
 - Known issues and remaining work — phase history was recorded in grouped entries. Real disposable Supabase Auth/REST, Android reader verification and authorized live catalog checks remain pending.
 - Deployment and next step — local checkpoint only. Start a disposable Supabase stack and run the documented lifecycle checks before requesting article-only production deployment and administrator assignment.
+
+## 2026-12-02 18:13:20 +05:30 · Live integration inspection
+- Admin main was clean at 6a170a6. Recovery branch checkpoint/pre-live-supabase-20261202 created. Mobile new/uii has unrelated work in progress.
+- Reviewed canonical migration and status. Owner approved only migration 20261129000800 and single-editor access. No database or Auth operation performed during inspection.
+
+## 2026-12-02 18:27:16 +05:30 · Production migration and Auth account
+- Live Auth settings returned HTTP 200. Live catalog confirmed both foundation dependencies and absence of editorial objects before deployment. Canonical and supplemental disposable PostgreSQL tests passed.
+- Supabase CLI applied only 20261129000800_relationship_articles.sql after an exact dry run. Vault changes skipped. Managed backup list was empty and local schema dump required Docker, which was unavailable. Recorded a scoped catalog snapshot before the additive migration. No existing editorial tables or rows existed then.
+- Auth lookup returned zero matching users. Created the approved account through the Auth Admin API and confirmed it using the individual administrator setting. Shared Auth settings were preserved. Mobile STATUS.md received a deployment entry.
+
+## 2026-12-02 18:28:21 +05:30 · Live editorial authorization
+- Production catalog confirmed migration 20261129000800, RLS on both tables, all four editorial policies, both timestamp triggers, and the expected grants. Before assignment there were no editorial grants. Afterwards exactly one grant matched the approved verified Auth UUID and password presence was confirmed.
+- Starting live browser and reader checks with one temporary fixture article.
+
+
+## 2026-12-02 18:34:07 +05:30 · Live verification complete
+- Live browser passed Supabase Auth, protected dashboard, title and category filters, bilingual draft, preview and fallback, publishing, editing, unpublishing, deletion and the restored dashboard total.
+- Production PostgreSQL reader role excluded drafts and unpublished articles, returned the published article and subsequent edit, and returned false for editorial authorization. Anonymous protected route and article REST denial passed. Zero temporary test fixtures remained and exactly one editor grant remained.
+- Final local checks passed lint, typecheck, Vitest 7/7, production build, intercepted Chromium 5/5, and both disposable SQL suites.
+- Files updated: STATUS.md, TEST_RESULTS.md, DEPLOYMENT_GUIDE.md and LIVE_SUPABASE_RUNBOOK.md. Mobile STATUS.md was appended when the migration was deployed. No application or mobile UI change. Local Vite returned HTTP 200. Website remains local.
+- Remaining: Android reader rendering with ENABLE_RELATIONSHIP_ARTICLES=true, live password-recovery email and password rotation before any public website release. Recovery checkpoint on admin main: checkpoint/pre-live-supabase-20261202 at 6a170a6.

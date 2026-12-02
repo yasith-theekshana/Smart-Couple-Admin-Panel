@@ -29,3 +29,12 @@ The configured public key was used for read-only requests on project rcloiccaojc
 The results match the mobile history, which records 20261129000800 as pending. An authorized production PostgreSQL catalog session was unavailable. Policies, triggers and grants were therefore verified in disposable PostgreSQL only. The checked-in catalog query supports verification after owner access is available.
 
 No disposable Supabase server was listening locally, and Supabase CLI, Docker and psql were unavailable on the Windows and WSL paths checked. The browser tests exercised SDK behavior against HTTP fixtures, and the PostgreSQL suites exercised the SQL independently. Real Supabase Auth and email delivery, the end-to-end REST reader lifecycle, Android rendering and Vercel deployment remain unverified. The mobile article reader flag defaults to off.
+
+
+## Live production integration, 2 December 2026
+
+- Supabase CLI recorded only migration 20261129000800 on project rcloiccaojcbohrfcjxx. Verified RLS on both new tables, four article policies, two timestamp triggers and the expected execution and write grants. The only editorial grant matches the confirmed Auth account created for the owner. Prior editorial grant count was zero.
+- Live Chromium on the existing local app verified sign-in, dashboard, article listing, title search, category filter, French and English draft, preview, French fallback, publication, editing while published, unpublication, deletion and dashboard totals after cleanup. The final database check found zero temporary article fixtures.
+- PostgreSQL session-role checks, using a verified noneditor claim, verified production reader exclusion for drafts and unpublished articles, the published query, visibility of edits and editorial RPC rejection. Anonymous protected web access and published-article Data API denial passed. The browser mobile-user denial and unauthorized-write regression checks also passed in the simulated Chromium and disposable SQL suites respectively.
+- Final local run passed lint, strict typecheck, Vitest 7/7, the build, Chromium 5/5 with intercepted endpoints, the canonical disposable PostgreSQL SQL suite and the supplemental isolation SQL suite. The build retains the documented Rollup warnings.
+- Android rendering and live password-recovery email delivery were outside the verified paths. The mobile article flag remains off by default.

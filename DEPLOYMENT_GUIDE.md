@@ -2,6 +2,8 @@
 
 ## Prepare the shared schema
 
+See [the single-editor runbook](LIVE_SUPABASE_RUNBOOK.md) for the authorized production account, deployment checks, and browser verification.
+
 The project owner should verify remote version history and run scripts/article-catalog.sql in an authorized SQL session for project rcloiccaojcbohrfcjxx. If version 20261129000800 is pending, obtain approval for that exact migration and take a recoverable backup. Use a clean disposable copy of the canonical mobile repository and the approved, already linked CLI configuration. Compare remote history and include only the already recorded migrations and the unchanged 20261129000800_relationship_articles.sql in the migration input. Keep all other pending migrations outside that deployment copy's migration input.
 
 Run `supabase migration list --linked` and `supabase db push --linked --include-all --dry-run`. The dry run must show **only** 20261129000800_relationship_articles.sql. Stop on missing history, project mismatch, or any additional migration. After explicit approval, use the identical directory and flags with `supabase db push --linked --include-all`. Confirm the recorded version and run the read-only catalog check. Grant access separately to an explicitly approved confirmed Auth UUID through the SQL editor:
