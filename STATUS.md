@@ -81,3 +81,39 @@
 ## 2026-12-02 19:43:54 +05:30 · Production article cover storage
 - Applied only 20261202000400_article_cover_storage.sql to rcloiccaojcbohrfcjxx after an isolated dry run. The article-covers bucket was absent at preflight. No unrelated migrations, role, seed, or vault changes were applied.
 - Live verification passed: the authenticated editorial user uploaded a test PNG, its public URL returned the expected bytes and image type, and the temporary object was removed through Storage. No article records were changed.
+
+## 2026-12-03 00:31:22 +05:30 · Administration expansion inspection and architecture
+- Recovery branches preserve admin 7901bd1 and Flutter b74bd4a. Mobile had pre-existing changes in three audit/status documents. Production migration history verified read-only. Workspace departure 20261129000900 is pending, so the active workspace count must report unavailable.
+- Starting implementation of scoped operations authorization, metadata RPCs, and content publishing. Production deployment remains pending approval.
+
+## 2026-12-03 09:58:55 +05:30 · Production administration expansion schema
+- The owner explicitly approved only 20261203000000_administration_modules.sql. Disposable SQL verification and a fresh isolated production dry run passed. Applied that one migration to rcloiccaojcbohrfcjxx. No legal content, announcements, or APK settings were seeded. Separate registration-agreement, workspace-departure, and workspace-photo migrations were excluded.
+
+## 2026-12-04 00:09:26 +05:30 - Git push started
+- Owner requested a push of live-supabase-integration. Preflight found uncommitted changes and an upstream with no locally recorded divergence.
+
+## 2026-12-04 00:09:27 +05:30 - Git push result
+- Git push succeeded for the committed branch. Working tree changes were excluded.
+
+## 2026-12-06 · Public app page started
+- Inspecting the existing browser routes and APK settings for a public app page.
+
+## 2026-12-06 · Public app page implementation checkpoint
+- Added the bilingual homepage at /, the APK link sourced from Application Settings, and the protected /admin entry. The existing public release read policy supports the page. No local APK was found in the admin or canonical Flutter source file listing.
+
+## 2026-12-06 · Public app page verified locally
+- Lint, strict typecheck, 10 unit tests, 10 Chromium tests and production build passed. Used cached Chromium because the default Playwright revision was unavailable.
+- Browser fixtures confirmed the configured APK link and version, unavailable state when no release is configured, and admin sign-in enforcement. A real hosted APK was not exercised. Public deployment remains pending owner approval.
+
+## 2026-12-06 · Full public website started
+- Expanding the app homepage into a responsive public product website with navigation, installation guidance and FAQ.
+
+## 2026-12-06 · Public website implementation checkpoint
+- Added responsive public navigation, hero artwork from the existing mobile assets, feature descriptions, APK installation and FAQ sections, and footer links to legal pages and admin.
+
+## 2026-12-06 · Full public website verified locally
+- Production build and all 10 Chromium tests passed. Verified mobile navigation, FAQ expansion, layout width, configured APK link and protected admin entry. Started the local preview on port 5173. Public deployment remains pending owner approval.
+
+## 2026-12-06 · Git checkpoint and remote verification
+- Verified that live-supabase-integration tracks origin/live-supabase-integration on the existing Smart-Couple-Admin-Panel GitHub repository. Preparing the public website and its administration dependencies for a local commit.
+- Verified the commit scope includes the public website, the administration modules it uses, tests, and the project history. Prior checks passed lint, production build and 10 browser tests.

@@ -1,3 +1,4 @@
+import { operationsEn, operationsFr } from './operations';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 const en = {
@@ -280,7 +281,7 @@ const fr: Record<Message, string> = {
   organisation: 'Organisation',
   responsibilities: 'Responsabilités',
 };
-const dictionary = { en, fr };
+const dictionary = { en: { ...en, ...operationsEn }, fr: { ...fr, ...operationsFr } };
 type Language = keyof typeof dictionary;
 const Context = createContext({
   lang: 'en' as Language,
@@ -307,7 +308,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, [lang]);
   function t(key: string) {
     return Object.hasOwn(dictionary[lang], key)
-      ? dictionary[lang][key as Message]
+      ? dictionary[lang][key as keyof typeof dictionary.en]
       : dictionary[lang].authError;
   }
   return (

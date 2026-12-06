@@ -1,3 +1,4 @@
+import { ExpandedDashboard } from './operations/metrics';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, CircleCheck, Clock, FileText, Plus } from 'lucide-react';
@@ -122,6 +123,7 @@ export function Dashboard() {
           </div>
         </>
       )}
+      <ExpandedDashboard />
     </div>
   );
 }
@@ -135,7 +137,7 @@ export function SettingsPage({ signOut }: { signOut: ReactNode }) {
   const name: unknown = session?.user.user_metadata.display_name;
   return (
     <div className="stack settings">
-      <h1>{t('settings')}</h1>
+      <h1>{t('adminSettings')}</h1>
       <section className="panel section stack">
         <h2>{t('account')}</h2>
         <dl>

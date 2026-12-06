@@ -11,6 +11,9 @@ type AuthState = {
 };
 const Auth = createContext<AuthState | null>(null);
 const recoveryKey = 'smartcouple.recovery';
+const protectedQueries = {
+  predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== 'public-legal',
+};
 
 export function AuthProvider({
   client,
@@ -36,7 +39,7 @@ export function AuthProvider({
   useEffect(() => {
     let owner: string | undefined;
     const { data } = client.auth.onAuthStateChange((event, next) => {
-      if (next?.user.id !== owner || event === 'SIGNED_OUT') cache.clear();
+      if (next?.user.id !== owner || event === 'SIGNED_OUT') cache.removeQueries(protectedQueries);
       owner = next?.user.id;
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       if (event === 'SIGNED_OUT') setRecovery(false);
@@ -48,7 +51,7 @@ export function AuthProvider({
   async function signOut() {
     const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) throw new Error('signOutError');
-    cache.clear();
+    cache.removeQueries(protectedQueries);
     setRecovery(false);
   }
 

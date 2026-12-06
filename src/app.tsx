@@ -12,7 +12,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BookOpen,
   ChevronDown,
-  FilePlus,
+  UsersRound,
+  House,
+  Megaphone,
+  Smartphone,
+  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,15 +25,26 @@ import {
 } from 'lucide-react';
 import { LanguageSelect, useLocale } from '@/locales';
 import { AuthProvider, useAuth } from '@/features/auth/session';
+import { PublicAppPage } from '@/features/public-app';
 import { AuthPage } from '@/features/auth/pages';
 import { requireAdmin } from '@/features/articles/api';
 import { ArticlesPage } from '@/features/articles/list';
 import { Dashboard, SettingsPage } from '@/features/workspace';
+import { OperationsGate, UsersPage, WorkspacesPage } from '@/features/operations/metrics';
 import { Brand, Notice } from '@/components/ui';
 import { client } from '@/lib/supabase';
 
 const EditorPage = lazy(() =>
   import('@/features/articles/editor').then(({ EditorPage }) => ({ default: EditorPage })),
+);
+const ContentPage = lazy(() =>
+  import('@/features/operations/content').then(({ ContentPage }) => ({ default: ContentPage })),
+);
+const PublicLegalPage = lazy(() =>
+  import('@/features/operations/content').then(({ PublicLegalPage }) => ({ default: PublicLegalPage })),
+);
+const ApplicationSettingsPage = lazy(() =>
+  import('@/features/operations/settings').then(({ ApplicationSettingsPage }) => ({ default: ApplicationSettingsPage })),
 );
 
 function SignOut() {
@@ -110,9 +125,13 @@ function Gate() {
 
 const links = [
   { to: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
+  { to: '/users', label: 'userManagement', icon: UsersRound },
+  { to: '/workspaces', label: 'workspaceManagement', icon: House },
   { to: '/articles', label: 'articles', icon: BookOpen },
-  { to: '/articles/new', label: 'create', icon: FilePlus },
-  { to: '/settings', label: 'settings', icon: Settings },
+  { to: '/announcements', label: 'announcements', icon: Megaphone },
+  { to: '/application-settings', label: 'applicationSettings', icon: Smartphone },
+  { to: '/privacy-legal', label: 'privacyLegal', icon: FileText },
+  { to: '/settings', label: 'adminSettings', icon: Settings },
 ];
 
 function Layout({ path }: { path: string }) {
@@ -121,7 +140,13 @@ function Layout({ path }: { path: string }) {
   const [open, setOpen] = useState(false);
   const title =
     links.find((item) => item.to === path)?.label ??
-    (path.endsWith('/preview') ? 'reader' : path.endsWith('/edit') ? 'editArticle' : 'notFound');
+    (path === '/articles/new'
+      ? 'create'
+      : path.endsWith('/preview')
+        ? 'reader'
+        : path.endsWith('/edit')
+          ? 'editArticle'
+          : 'notFound');
   return (
     <div className="layout">
       <a href="#main" className="skip">
@@ -174,14 +199,14 @@ function Layout({ path }: { path: string }) {
               </summary>
               <div className="panel profile-menu">
                 <span>{session?.user.email}</span>
-                <Link to="/settings">{t('settings')}</Link>
+                <Link to="/settings">{t('adminSettings')}</Link>
                 <SignOut />
               </div>
             </details>
           </div>
         </header>
         <main id="main" tabIndex={-1} className="main">
-          {title !== 'dashboard' && title !== 'articles' && title !== 'settings' && (
+          {title !== 'dashboard' && title !== 'articles' && title !== 'adminSettings' && (
             <h1 className="route-heading">{t(title)}</h1>
           )}
           <Suspense fallback={<Notice message="loading" positive />}>
@@ -194,19 +219,34 @@ function Layout({ path }: { path: string }) {
 }
 
 const router = createBrowserRouter([
+  { path: '/', element: <PublicAppPage /> },
   { path: '/login', element: <AuthPage key="login" mode="login" /> },
   { path: '/forgot-password', element: <AuthPage key="forgot" mode="forgot" /> },
   { path: '/reset-password', element: <AuthPage key="reset" mode="reset" /> },
   {
+    path: '/legal/:kind',
+    element: <Suspense fallback={<Notice message="loading" positive />}><PublicLegalPage /></Suspense>,
+  },
+  {
     element: <Gate />,
     children: [
-      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: '/admin', element: <Navigate to="/dashboard" replace /> },
       { path: '/dashboard', element: <Dashboard /> },
       { path: '/articles', element: <ArticlesPage /> },
       { path: '/articles/new', element: <EditorPage /> },
       { path: '/articles/:id/edit', element: <EditorPage editing /> },
       { path: '/articles/:id/preview', element: <EditorPage preview /> },
       { path: '/settings', element: <SettingsPage signOut={<SignOut />} /> },
+      {
+        element: <OperationsGate />,
+        children: [
+          { path: '/users', element: <UsersPage /> },
+          { path: '/workspaces', element: <WorkspacesPage /> },
+          { path: '/announcements', element: <ContentPage key="announcements" /> },
+          { path: '/application-settings', element: <ApplicationSettingsPage /> },
+          { path: '/privacy-legal', element: <ContentPage key="legal" legal /> },
+        ],
+      },
       { path: '*', element: <NotFound /> },
     ],
   },
@@ -224,6 +264,8 @@ export function App() {
     <AuthProvider client={client}>
       <RouterProvider router={router} />
     </AuthProvider>
+  ) : window.location.pathname === '/' ? (
+    <RouterProvider router={router} />
   ) : (
     <main className="center-state">
       <section className="panel section stack">

@@ -1,8 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const id = '21300000-0000-4000-8000-000000000001';
-async function backend(page: Page, options: { allowed?: boolean; failSave?: boolean } = {}) {
+async function backend(
+  page: Page,
+  options: { allowed?: boolean; failSave?: boolean; operations?: boolean } = {},
+) {
   let row: Record<string, unknown> | undefined;
+  const legalRows: Record<string, unknown>[] = [];
   let failed = false;
   let revision = 0;
   const user = {
@@ -56,6 +60,76 @@ async function backend(page: Page, options: { allowed?: boolean; failSave?: bool
     if (url.pathname.endsWith('/logout')) return respond({});
     if (url.pathname.endsWith('/user')) return respond(user);
     if (url.pathname.endsWith('/is_article_admin')) return respond(options.allowed ?? true);
+    if (url.pathname.endsWith('/is_operations_admin')) return respond(options.operations ?? false);
+    if (url.pathname.endsWith('/current_app_legal')) {
+      const kind = request.postDataJSON().p_kind;
+      return respond(
+        legalRows
+          .slice()
+          .reverse()
+          .find((entry) => entry.kind === kind && entry.status === 'published') ?? null,
+      );
+    }
+    if (url.pathname.endsWith('/app_legal_versions')) {
+      if (!options.operations) return respond({ code: '42501' }, 403);
+      if (method === 'GET')
+        return route.fulfill({
+          json: legalRows,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Expose-Headers': 'Content-Range',
+            'Content-Range': legalRows.length
+              ? `0-${legalRows.length - 1}/${legalRows.length}`
+              : '*/0',
+          },
+        });
+      if (method === 'PATCH') {
+        const existing = legalRows.find((entry) => url.searchParams.get('id') === `eq.${entry.id}`);
+        if (!existing || existing.status === 'published') return respond({ code: '42501' }, 403);
+        Object.assign(existing, request.postDataJSON(), { updated_at: new Date().toISOString() });
+        return respond({ id: existing.id });
+      }
+      const draft = {
+        ...request.postDataJSON(),
+        id: crypto.randomUUID(),
+        updated_at: new Date().toISOString(),
+      };
+      legalRows.push(draft);
+      return respond({ id: draft.id });
+    }
+
+    if (url.pathname.endsWith('/operations_dashboard'))
+      return respond({
+        users: { total: 1, verified: 1, unverified: 0, today: 0, month: 1 },
+        workspaces: { total: 1, active: null },
+        announcements: { total: 0, published: 0, draft: 0, expired: 0 },
+        release: null,
+        registrations: [],
+      });
+    if (url.pathname.endsWith('/operations_users')) {
+      const search = request.postDataJSON().p_search;
+      const rows =
+        !search || 'reader@example.test'.includes(search)
+          ? [
+              {
+                email: 'reader@example.test',
+                verified: true,
+                registered_at: '2026-12-01T08:00:00Z',
+                last_sign_in_at: null,
+                status: 'not_banned',
+                preferred_language: 'en',
+              },
+            ]
+          : [];
+      return respond({ rows, total: rows.length });
+    }
+    if (url.pathname.endsWith('/operations_workspaces'))
+      return respond({
+        total: 1,
+        active: null,
+        filtered: 1,
+        rows: ['2026-12-01T08:00:00Z'],
+      });
     if (method === 'POST' && url.pathname.startsWith('/storage/v1/object/article-covers/'))
       return respond({ Key: url.pathname.split('/').slice(-2).join('/') });
     if (!url.pathname.endsWith('/relationship_articles')) return respond({}, 404);
@@ -127,13 +201,29 @@ test('collapses navigation on mobile and closes the workspace when access is rev
   await menu.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('navigation', { name: 'Editorial' })).toBeVisible();
-  await page.getByRole('link', { name: 'Settings', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await page.getByRole('link', { name: 'Admin Settings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Admin Settings' })).toBeVisible();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   options.allowed = false;
   await page.clock.fastForward(31_000);
   await expect(page.getByRole('alert')).toHaveText('Administrator access required.');
-  await expect(page.getByRole('heading', { name: 'Settings' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Admin Settings' })).toHaveCount(0);
+});
+test('shows server-scoped user and workspace metadata', async ({ page }) => {
+  await backend(page, { operations: true });
+  await page.goto('/login');
+  await login(page);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.getByRole('link', { name: 'User Management' }).click();
+  await expect(page.getByText('reader@example.test')).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Username' })).toHaveCount(0);
+  await page.getByLabel('Search by email').fill('absent');
+  await expect(page.getByText('reader@example.test')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Workspace Management' }).click();
+  await expect(
+    page.getByText('Active means unarchived. The archival migration is required for this count.'),
+  ).toBeVisible();
+  await expect(page.getByRole('columnheader')).toHaveCount(1);
 });
 test('creates, previews, edits, publishes, filters, unpublishes and confirms deletion', async ({
   page,
@@ -243,4 +333,37 @@ test('requests a recovery link and exchanges a PKCE callback before password upd
   await expect(page.getByRole('status')).toHaveText(
     'Password updated. Sign in with your new password.',
   );
+});
+
+test('legal editor requires review, retains the published version and exposes only published content', async ({
+  page,
+}) => {
+  await backend(page, { operations: true });
+  await page.goto('/login');
+  await login(page);
+  await page.getByRole('link', { name: 'Privacy & Legal' }).click();
+  await page.getByRole('button', { name: 'Create document draft' }).click();
+  await page.locator('input[maxlength="160"]').nth(0).fill('Confidentialité test');
+  await page.locator('textarea').nth(0).fill('**Texte français**');
+  await page.locator('input[maxlength="160"]').nth(1).fill('Privacy fixture');
+  await page.locator('textarea').nth(1).fill('**English text**');
+  await page.locator('input[maxlength="24"]').fill('1');
+  await page.locator('input[type=date]').fill('2026-12-02');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('cell', { name: 'Privacy fixture' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const review = page.getByRole('dialog');
+  await expect(review).toContainText('Has the owner reviewed this document for publication?');
+  await review.getByRole('button', { name: 'Publish', exact: true }).click();
+  await page.getByRole('button', { name: 'New revision' }).click();
+  await expect(page.locator('input[maxlength="24"]')).toHaveValue('');
+  await page.locator('input[maxlength="160"]').nth(1).fill('Unpublished revision');
+  await page.locator('input[maxlength="24"]').fill('2');
+  await page.locator('input[type=date]').fill('2026-12-03');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('cell', { name: 'Unpublished revision' })).toBeVisible();
+  await page.goto('/legal/privacy');
+  await expect(page.getByRole('heading', { name: 'Privacy fixture' })).toBeVisible();
+  await expect(page.getByText('Unpublished revision')).toHaveCount(0);
 });
