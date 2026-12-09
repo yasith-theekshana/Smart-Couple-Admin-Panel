@@ -109,7 +109,7 @@ export function ExpandedDashboard() {
           Android APK ·{' '}
           {release ? [release.version, release.released_on].join(' · ') : t('releaseUnset')}
         </p>
-        <Link className="text-link" to="/application-settings">
+        <Link className="text-link" to="/admin/application-settings">
           {t('applicationSettings')}
         </Link>
       </section>

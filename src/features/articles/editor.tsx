@@ -162,7 +162,7 @@ function Editor({
       reset(form);
       void cache.invalidateQueries({ queryKey: ['articles'] });
       void cache.invalidateQueries({ queryKey: ['article'] });
-      void navigate('/articles', { state: { notice: 'saved' } });
+      void navigate('/admin/articles', { state: { notice: 'saved' } });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'saveError');
     }

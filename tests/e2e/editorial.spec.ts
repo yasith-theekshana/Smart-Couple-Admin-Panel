@@ -57,6 +57,11 @@ async function backend(
       return respond(token);
     }
     if (url.pathname.endsWith('/recover')) return respond({});
+    if (url.pathname.endsWith('/verify')) {
+      const { type, email, token: code } = request.postDataJSON();
+      if (type === 'recovery' && email === user.email && code === '123456') return respond(token);
+      return respond({ error_code: 'otp_expired', msg: 'Invalid or expired code' }, 403);
+    }
     if (url.pathname.endsWith('/logout')) return respond({});
     if (url.pathname.endsWith('/user')) return respond(user);
     if (url.pathname.endsWith('/is_article_admin')) return respond(options.allowed ?? true);
@@ -163,8 +168,8 @@ test('guards direct URLs, localizes invalid login, restores an admin session and
   page,
 }) => {
   await backend(page);
-  await page.goto('/articles/new');
-  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/admin/articles/new');
+  await expect(page).toHaveURL(/\/admin\/login$/);
   await login(page, 'incorrect');
   await expect(page.getByRole('alert')).toHaveText('Email or password is incorrect.');
   await page.getByLabel('Interface language').selectOption('fr');
@@ -175,14 +180,14 @@ test('guards direct URLs, localizes invalid login, restores an admin session and
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login$/);
 });
 test('denies an authenticated ordinary mobile user', async ({ page }) => {
   await backend(page, { allowed: false });
-  await page.goto('/login');
+  await page.goto('/admin/login');
   await login(page);
   await expect(page.getByRole('alert')).toHaveText('Administrator access required.');
-  await page.goto('/articles/new');
+  await page.goto('/admin/articles/new');
   await expect(page.getByRole('alert')).toHaveText('Administrator access required.');
   await expect(page.getByRole('heading', { name: 'Create article' })).toHaveCount(0);
 });
@@ -193,7 +198,7 @@ test('collapses navigation on mobile and closes the workspace when access is rev
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install();
   await backend(page, options);
-  await page.goto('/login');
+  await page.goto('/admin/login');
   await login(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   const menu = page.getByRole('button', { name: 'Toggle navigation' });
@@ -211,7 +216,7 @@ test('collapses navigation on mobile and closes the workspace when access is rev
 });
 test('shows server-scoped user and workspace metadata', async ({ page }) => {
   await backend(page, { operations: true });
-  await page.goto('/login');
+  await page.goto('/admin/login');
   await login(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.getByRole('link', { name: 'User Management' }).click();
@@ -234,7 +239,7 @@ test('creates, previews, edits, publishes, filters, unpublishes and confirms del
     if (request.method() === 'POST' && request.url().includes('/storage/v1/object/article-covers/'))
       uploaded.push(request.url());
   });
-  await page.goto('/login');
+  await page.goto('/admin/login');
   await login(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.getByRole('link', { name: 'Create article' }).first().click();
@@ -304,7 +309,7 @@ test('creates, previews, edits, publishes, filters, unpublishes and confirms del
 });
 test('saves an English-only draft and shows it in the French preview', async ({ page }) => {
   await backend(page);
-  await page.goto('/login');
+  await page.goto('/admin/login');
   await login(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.getByRole('link', { name: 'Create article' }).first().click();
@@ -323,11 +328,11 @@ test('requests a recovery link and exchanges a PKCE callback before password upd
   page,
 }) => {
   await backend(page);
-  await page.goto('/forgot-password');
+  await page.goto('/admin/forgot-password');
   await page.getByLabel('Email').fill('editor@example.test');
-  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await page.getByRole('button', { name: 'Send reset code' }).click();
   await expect(page.getByRole('status')).toContainText('If an account matches');
-  await page.goto('/reset-password?code=disposable-browser-code');
+  await page.goto('/admin/reset-password?code=disposable-browser-code');
   await page.getByLabel('Password', { exact: true }).fill('new-password');
   await page.getByRole('button', { name: 'Set new password' }).click();
   await expect(page.getByRole('status')).toHaveText(
@@ -335,11 +340,29 @@ test('requests a recovery link and exchanges a PKCE callback before password upd
   );
 });
 
+test('verifies an emailed reset code before accepting a new password', async ({ page }) => {
+  await backend(page);
+  await page.goto('/admin/forgot-password');
+  await page.getByLabel('Email', { exact: true }).fill('editor@example.test');
+  await page.getByRole('button', { name: 'Send reset code' }).click();
+  await page.getByLabel('Email reset code').fill('111111');
+  await page.getByRole('button', { name: 'Verify code' }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a valid reset code');
+  await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Email reset code').fill('123456');
+  await page.getByRole('button', { name: 'Verify code' }).click();
+  await expect(page).toHaveURL(/\/admin\/reset-password$/);
+  await page.getByLabel('Password', { exact: true }).fill('new-password');
+  await page.getByRole('button', { name: 'Set new password' }).click();
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page.getByRole('status')).toHaveText('Password updated. Sign in with your new password.');
+});
+
 test('legal editor requires review, retains the published version and exposes only published content', async ({
   page,
 }) => {
   await backend(page, { operations: true });
-  await page.goto('/login');
+  await page.goto('/admin/login');
   await login(page);
   await page.getByRole('link', { name: 'Privacy & Legal' }).click();
   await page.getByRole('button', { name: 'Create document draft' }).click();

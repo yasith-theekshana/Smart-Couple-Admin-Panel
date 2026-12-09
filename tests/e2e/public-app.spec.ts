@@ -12,7 +12,7 @@ test('the public homepage links to the configured APK and protected admin panel'
   );
   await expect(page.getByText('Version 1.2.3')).toBeVisible();
   await page.getByRole('link', { name: 'Admin panel' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/admin\/login$/);
 });
 
 test('the homepage handles an unpublished APK', async ({ page }) => {

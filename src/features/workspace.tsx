@@ -1,11 +1,10 @@
 import { ExpandedDashboard } from './operations/metrics';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, CircleCheck, Clock, FileText, Plus } from 'lucide-react';
 import { Badge, Empty, Notice } from '@/components/ui';
 import { LanguageSelect, useLocale } from '@/locales';
 import { useAuth } from './auth/session';
-import { authError, recover } from './auth/pages';
 import { useArticles } from './articles/queries';
 import { version } from '../../package.json';
 
@@ -20,20 +19,20 @@ export function Dashboard() {
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
   const stats = [
-    { label: 'total', value: rows.length, icon: BookOpen, route: '/articles' },
+    { label: 'total', value: rows.length, icon: BookOpen, route: '/admin/articles' },
     {
       label: 'published',
       value: published,
       icon: CircleCheck,
-      route: '/articles?status=published',
+      route: '/admin/articles?status=published',
     },
     {
       label: 'drafts',
       value: rows.length - published,
       icon: FileText,
-      route: '/articles?status=draft',
+      route: '/admin/articles?status=draft',
     },
-    { label: 'updatedRecently', value: recent, icon: Clock, route: '/articles' },
+    { label: 'updatedRecently', value: recent, icon: Clock, route: '/admin/articles' },
   ];
   return (
     <div className="stack dashboard">
@@ -42,7 +41,7 @@ export function Dashboard() {
           <h1>{t('dashboard')}</h1>
           <p>{t('dashboardIntro')}</p>
         </div>
-        <Link className="button gold" to="/articles/new">
+        <Link className="button gold" to="/admin/articles/new">
           <Plus size={18} />
           {t('create')}
         </Link>
@@ -73,7 +72,7 @@ export function Dashboard() {
             <section className="panel">
               <div className="panel-head">
                 <h2>{t('recent')}</h2>
-                <Link className="text-link" to="/articles">
+                <Link className="text-link" to="/admin/articles">
                   {t('allArticles')}
                 </Link>
               </div>
@@ -82,7 +81,7 @@ export function Dashboard() {
                   {rows.slice(0, 6).map((row) => (
                     <li key={row.id}>
                       <div>
-                        <Link to={`/articles/${row.id}/edit`}>
+                        <Link to={`/admin/articles/${row.id}/edit`}>
                           {(lang === 'en' ? row.title_en : row.title_fr) ||
                             row.title_fr ||
                             row.title_en}
@@ -109,7 +108,7 @@ export function Dashboard() {
                     .sort(([a], [b]) => category(a).localeCompare(category(b), lang))
                     .map(([name, value]) => (
                       <li key={name}>
-                        <Link to={`/articles?category=${encodeURIComponent(name)}`}>
+                        <Link to={`/admin/articles?category=${encodeURIComponent(name)}`}>
                           {category(name)}
                         </Link>
                         <strong>{value.toLocaleString(lang)}</strong>
@@ -130,9 +129,7 @@ export function Dashboard() {
 
 export function SettingsPage({ signOut }: { signOut: ReactNode }) {
   const { t } = useLocale();
-  const { client, session } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const { session } = useAuth();
   const email = session?.user.email;
   const name: unknown = session?.user.user_metadata.display_name;
   return (
@@ -146,26 +143,9 @@ export function SettingsPage({ signOut }: { signOut: ReactNode }) {
           <dt>{t('email')}</dt>
           <dd>{email}</dd>
         </dl>
-        <button
-          className="button fit"
-          disabled={busy || !email}
-          onClick={async () => {
-            if (!email) return;
-            setBusy(true);
-            setMessage('');
-            try {
-              const { error } = await recover(client, email);
-              setMessage(error ? authError(error, 'recoveryError') : 'sent');
-            } catch {
-              setMessage('recoveryError');
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {t(busy ? 'loading' : 'passwordReset')}
-        </button>
-        {message && <Notice message={message} positive={message === 'sent'} />}
+        <Link className="button fit" to="/admin/forgot-password">
+          {t('passwordReset')}
+        </Link>
         {signOut}
       </section>
       <section className="panel section stack">

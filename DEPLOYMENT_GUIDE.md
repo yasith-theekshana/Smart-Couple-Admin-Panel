@@ -17,10 +17,12 @@ on conflict (user_id) do nothing;
 
 ## Vercel
 
-After approval, import the independent repository or deploy its build using Vercel's Vite preset, project root, npm ci, npm run build and output directory dist. Use a free plan only if the project is eligible. vercel.json provides SPA rewrites and baseline browser security headers. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the intended Vercel environments. Add the exact approved admin-origin /reset-password URL to the existing Supabase Auth redirect allow-list. Preserve the mobile redirects and existing Auth Site URL. The PKCE link must open in the browser profile that requested it.
+After approval, import the independent repository or deploy its build using Vercel's Vite preset, project root, npm ci, npm run build and output directory dist. Use a free plan only if the project is eligible. vercel.json provides SPA rewrites and baseline browser security headers. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the intended Vercel environments. Add the exact approved admin-origin /admin/reset-password URL to the existing Supabase Auth redirect allow-list. Preserve the mobile redirects and existing Auth Site URL. The PKCE link must open in the browser profile that requested it.
 
 Before releasing, review the RLS rules and grants, verify the article lifecycle on disposable data, confirm the published reader policy and test recovery against the approved callback. Only enable the mobile reader flag in an approved release.
 
 ## Rollback
 
 Redeploy the previous Vercel build or take the application offline. Remove the admin recovery redirect if withdrawing the site. Revoke an editor by removing only the approved UUID from public.admin_users in an authorized SQL session. For schema issues, use an approved corrective migration in the mobile repository. Database restore requires separate approval.
+
+For email-code recovery, include the code in the shared Supabase Reset Password email template using `{{ .Token }}`. Keep the existing confirmation link for clients that use link-based recovery. Verify delivery with a disposable Auth account before rolling out the template.

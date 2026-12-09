@@ -26,7 +26,7 @@ export function AuthProvider({
   const [recovery, setRecoveryState] = useState(
     () =>
       sessionStorage.getItem(recoveryKey) === '1' ||
-      (location.pathname === '/reset-password' && new URLSearchParams(location.search).has('code')),
+      (['/admin/reset-password', '/reset-password'].includes(location.pathname) && new URLSearchParams(location.search).has('code')),
   );
   const cache = useQueryClient();
 

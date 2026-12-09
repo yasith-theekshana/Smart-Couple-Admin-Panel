@@ -117,3 +117,49 @@
 ## 2026-12-06 · Git checkpoint and remote verification
 - Verified that live-supabase-integration tracks origin/live-supabase-integration on the existing Smart-Couple-Admin-Panel GitHub repository. Preparing the public website and its administration dependencies for a local commit.
 - Verified the commit scope includes the public website, the administration modules it uses, tests, and the project history. Prior checks passed lint, production build and 10 browser tests.
+
+## 2026-12-10 · Android APK build started
+- Checking the Flutter release configuration for a local APK build.
+
+## 2026-12-10 · Android signing checkpoint
+- The Flutter checkout has no android/key.properties. Started a debug APK build in an isolated copy using the existing local Dart defines. The source checkout is read-only for this task.
+
+## 2026-12-10 - Admin URL update started
+- Reviewing route definitions, links, and authentication redirects for the /admin prefix.
+
+## 2026-12-10 · Android debug APK built and verified
+- Fresh debug APK built from the isolated copy and saved as SmartCouple-1.0.0-build1-debug-2026-12-10.apk. Android build tools verified its signature and package metadata. Owner signing configuration is required for a distributable release APK.
+
+## 2026-12-10 - Admin URL update verified locally
+- Moved admin navigation, sign-in and recovery to /admin, with redirects for older admin URLs. Public home and legal URLs retain their existing paths.
+- Lint, typecheck, 10 unit tests, production build and 10 fixture-backed Chromium tests passed. The local login URL returned HTTP 200 on port 5173.
+- Public deployment and Supabase Auth configuration were untouched. The deployment guide records the new recovery callback allow-list entry.
+
+## 2026-12-10 · Android launcher icon update started
+- The existing APK uses the Flutter logo. Rebuilding the debug APK with the existing SmartCouple artwork in the isolated Flutter build copy.
+
+## 2026-12-10 · SmartCouple launcher APK verified
+- Rebuilt the debug APK using the SmartCouple logo at all five Android icon densities. Verified the APK signature, manifest icon references and packaged launcher image. Icon changes were applied only to the isolated build copy.
+
+## 2026-12-10 · Android Back navigation started
+- Flat Flutter routes reached by replacement can exit on Android Back. Implementing in-app fallback destinations in the isolated build copy and verifying actual Back dispatch with Flutter tests.
+
+## 2026-12-10 - Admin email-code recovery started
+- Adding code entry to the admin password reset flow and preserving existing recovery links.
+
+## 2026-12-10 - Admin email-code recovery checkpoint
+- Added code request and verification in the admin panel. The shared Supabase recovery email requires the Token template variable to deliver the code.
+
+## 2026-12-10 · Android Back APK verified locally
+- Debug APK rebuilt with the SmartCouple icon and Back navigation fix. APK signature verification and all 103 Flutter tests passed, including system Back dispatch on standalone routes, pushed screens, and tabs. Verified the source patch applies to the read-only Flutter checkout. Physical Android testing remains pending.
+
+## 2026-12-10 - Admin email-code recovery verified locally
+- Sign-in and settings open the same password reset form. The form verifies the Supabase recovery code before opening the new-password screen. Existing link callbacks remain supported.
+- Lint, typecheck, 10 unit tests, production build and 11 fixture-backed Chromium tests passed. Browser coverage exercised invalid and valid codes and the existing PKCE callback.
+- Shared production Auth configuration was left untouched. The deployment guide documents the template variable required for code delivery, which was not verified live.
+
+## 2026-12-10 · Workspace photo upload diagnosis started
+- Comparing the APK image picker and upload flow with the deployed private photo function and verification history.
+
+## 2026-12-10 · Workspace photo diagnosis checkpoint
+- Confirmed the APK uses the current photo picker and private upload client. Hosted photo migrations and authenticated API tests are recorded in the mobile history. A current unauthenticated read reached the project gateway and returned HTTP 401. The client displays a generic message for distinct Edge Function errors, so the specific phone failure is unconfirmed without its symptom or an authenticated disposable reproduction. No production writes performed.

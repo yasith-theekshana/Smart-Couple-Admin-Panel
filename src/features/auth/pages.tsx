@@ -7,7 +7,7 @@ import { LanguageSelect, useLocale } from '@/locales';
 import { useAuth } from './session';
 import { Brand, Notice } from '@/components/ui';
 
-export function authError(error: { code?: string; status?: number }, fallback: string) {
+function authError(error: { code?: string; status?: number }, fallback: string) {
   if (error.code === 'email_not_confirmed') return 'unverified';
   if (error.code === 'invalid_credentials') return 'invalidCredentials';
   if (error.status === 0 || (error.code === 'unexpected_failure' && !error.status))
@@ -15,9 +15,9 @@ export function authError(error: { code?: string; status?: number }, fallback: s
   return fallback;
 }
 
-export function recover(client: ReturnType<typeof useAuth>['client'], email: string) {
+function recover(client: ReturnType<typeof useAuth>['client'], email: string) {
   return client.auth.resetPasswordForEmail(email, {
-    redirectTo: new URL('/reset-password', location.origin).href,
+    redirectTo: new URL('/admin/reset-password', location.origin).href,
   });
 }
 
@@ -28,15 +28,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'forgot' | 'reset' }) {
   const navigate = useNavigate();
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState('');
-  const [sent, setSent] = useState(false);
+  const [sentEmail, setSentEmail] = useState('');
   const [code] = useState(() => new URLSearchParams(locationState.search).get('code'));
   const [exchanging, setExchanging] = useState(mode === 'reset' && !!code);
   const {
     register,
     handleSubmit,
     setError,
+    resetField,
     formState: { errors, isSubmitting },
-  } = useForm<{ email: string; password: string }>();
+  } = useForm<{ email: string; password: string; token: string }>({ defaultValues: { email: mode === 'forgot' ? session?.user.email : undefined } });
 
   useEffect(() => {
     if (mode !== 'reset' || !code) return;
@@ -48,20 +49,20 @@ export function AuthPage({ mode }: { mode: 'login' | 'forgot' | 'reset' }) {
         setRecovery(false);
       } else setRecovery(true);
       setExchanging(false);
-      void navigate('/reset-password', { replace: true });
+      void navigate('/admin/reset-password', { replace: true });
     });
     return () => {
       current = false;
     };
   }, [client, code, mode, navigate, setRecovery]);
 
-  if (mode === 'login' && session && !recovery) return <Navigate to="/dashboard" replace />;
-  if (mode === 'login' && recovery && session) return <Navigate to="/reset-password" replace />;
+  if (mode === 'login' && session && !recovery) return <Navigate to="/admin/dashboard" replace />;
+  if (mode === 'login' && recovery && session) return <Navigate to="/admin/reset-password" replace />;
 
   const blocked = mode === 'reset' && (!recovery || !session || exchanging);
   const submit = handleSubmit(async (values) => {
     setMessage('');
-    const email = values.email?.trim();
+    const email = sentEmail || values.email?.trim();
     if (mode !== 'reset' && !z.email().safeParse(email).success) {
       setError('email', { message: 'invalidEmail' }, { shouldFocus: true });
       return;
@@ -82,15 +83,31 @@ export function AuthPage({ mode }: { mode: 'login' | 'forgot' | 'reset' }) {
         });
         if (error) setMessage(authError(error, 'authError'));
       } else if (mode === 'forgot') {
-        const { error } = await recover(client, email);
-        if (error) setMessage(authError(error, 'recoveryError'));
-        else setSent(true);
+        if (!sentEmail) {
+          const { error } = await recover(client, email);
+          if (error) setMessage(authError(error, 'recoveryError'));
+          else setSentEmail(email);
+          return;
+        }
+
+        const token = values.token?.trim();
+        if (!/^\d{6,10}$/.test(token ?? '')) {
+          setError('token', { message: 'invalidRecoveryCode' }, { shouldFocus: true });
+          return;
+        }
+        const { error, data } = await client.auth.verifyOtp({ email, token, type: 'recovery' });
+        if (error || !data.session) {
+          setMessage(error ? authError(error, 'invalidRecoveryCode') : 'invalidRecoveryCode');
+          return;
+        }
+        setRecovery(true);
+        void navigate('/admin/reset-password', { replace: true });
       } else if (!blocked) {
         const { error } = await client.auth.updateUser({ password: values.password });
         if (error) setMessage(authError(error, 'recoveryError'));
         else {
           await signOut();
-          void navigate('/login', { replace: true, state: { reset: true } });
+          void navigate('/admin/login', { replace: true, state: { reset: true } });
         }
       }
     } catch {
@@ -116,16 +133,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'forgot' | 'reset' }) {
           <h1>{t(mode === 'login' ? 'loginHeading' : mode === 'forgot' ? 'recovery' : 'reset')}</h1>
           {locationState.state?.reset && <Notice message="resetSuccess" positive />}
           {message && <Notice message={message} />}
-          {sent && <Notice message="sent" positive />}
+          {sentEmail && <Notice message="sent" positive />}
           {mode === 'reset' && !message && blocked && (
             <Notice
               message={exchanging || session === undefined ? 'loading' : 'resetInvalid'}
               positive={exchanging || session === undefined}
             />
           )}
-          {!blocked && !sent && (
+          {!blocked && (
             <form className="stack" onSubmit={submit} noValidate>
-              {mode !== 'reset' && (
+              {mode !== 'reset' && !sentEmail && (
                 <label>
                   {t('email')}
                   <input
@@ -138,6 +155,20 @@ export function AuthPage({ mode }: { mode: 'login' | 'forgot' | 'reset' }) {
                     <span className="field-error" role="alert">
                       {t(errors.email.message)}
                     </span>
+                  )}
+                </label>
+              )}
+              {sentEmail && (
+                <label>
+                  {t('recoveryCode')}
+                  <input
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    aria-invalid={!!errors.token}
+                    {...register('token')}
+                  />
+                  {errors.token?.message && (
+                    <span className="field-error" role="alert">{t(errors.token.message)}</span>
                   )}
                 </label>
               )}
@@ -174,13 +205,27 @@ export function AuthPage({ mode }: { mode: 'login' | 'forgot' | 'reset' }) {
                     : mode === 'login'
                       ? 'login'
                       : mode === 'forgot'
-                        ? 'send'
+                        ? (sentEmail ? 'verifyCode' : 'send')
                         : 'reset',
                 )}
               </button>
+              {sentEmail && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    resetField('token');
+                    setSentEmail('');
+                    setMessage('');
+                  }}
+                >
+                  {t('requestAnotherCode')}
+                </button>
+              )}
             </form>
           )}
-          <Link className="text-link" to={mode === 'login' ? '/forgot-password' : '/login'}>
+          <Link className="text-link" to={mode === 'login' ? '/admin/forgot-password' : '/admin/login'}>
             {t(mode === 'login' ? 'forgot' : 'backLogin')}
           </Link>
         </section>
