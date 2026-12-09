@@ -12,7 +12,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BookOpen,
   ChevronDown,
-  FilePlus,
+  UsersRound,
+  House,
+  Megaphone,
+  Smartphone,
+  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,15 +25,26 @@ import {
 } from 'lucide-react';
 import { LanguageSelect, useLocale } from '@/locales';
 import { AuthProvider, useAuth } from '@/features/auth/session';
+import { PublicAppPage } from '@/features/public-app';
 import { AuthPage } from '@/features/auth/pages';
 import { requireAdmin } from '@/features/articles/api';
 import { ArticlesPage } from '@/features/articles/list';
 import { Dashboard, SettingsPage } from '@/features/workspace';
+import { OperationsGate, UsersPage, WorkspacesPage } from '@/features/operations/metrics';
 import { Brand, Notice } from '@/components/ui';
 import { client } from '@/lib/supabase';
 
 const EditorPage = lazy(() =>
   import('@/features/articles/editor').then(({ EditorPage }) => ({ default: EditorPage })),
+);
+const ContentPage = lazy(() =>
+  import('@/features/operations/content').then(({ ContentPage }) => ({ default: ContentPage })),
+);
+const PublicLegalPage = lazy(() =>
+  import('@/features/operations/content').then(({ PublicLegalPage }) => ({ default: PublicLegalPage })),
+);
+const ApplicationSettingsPage = lazy(() =>
+  import('@/features/operations/settings').then(({ ApplicationSettingsPage }) => ({ default: ApplicationSettingsPage })),
 );
 
 function SignOut() {
@@ -81,8 +96,8 @@ function Gate() {
         <Notice message="checking" positive />
       </div>
     );
-  if (!session) return <Navigate to="/login" replace />;
-  if (recovery) return <Navigate to="/reset-password" replace />;
+  if (!session) return <Navigate to="/admin/login" replace />;
+  if (recovery) return <Navigate to="/admin/reset-password" replace />;
   const error = session.user.email_confirmed_at ? access.error?.message : 'unverified';
   if (error)
     return (
@@ -109,10 +124,14 @@ function Gate() {
 }
 
 const links = [
-  { to: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
-  { to: '/articles', label: 'articles', icon: BookOpen },
-  { to: '/articles/new', label: 'create', icon: FilePlus },
-  { to: '/settings', label: 'settings', icon: Settings },
+  { to: '/admin/dashboard', label: 'dashboard', icon: LayoutDashboard },
+  { to: '/admin/users', label: 'userManagement', icon: UsersRound },
+  { to: '/admin/workspaces', label: 'workspaceManagement', icon: House },
+  { to: '/admin/articles', label: 'articles', icon: BookOpen },
+  { to: '/admin/announcements', label: 'announcements', icon: Megaphone },
+  { to: '/admin/application-settings', label: 'applicationSettings', icon: Smartphone },
+  { to: '/admin/privacy-legal', label: 'privacyLegal', icon: FileText },
+  { to: '/admin/settings', label: 'adminSettings', icon: Settings },
 ];
 
 function Layout({ path }: { path: string }) {
@@ -121,20 +140,26 @@ function Layout({ path }: { path: string }) {
   const [open, setOpen] = useState(false);
   const title =
     links.find((item) => item.to === path)?.label ??
-    (path.endsWith('/preview') ? 'reader' : path.endsWith('/edit') ? 'editArticle' : 'notFound');
+    (path === '/admin/articles/new'
+      ? 'create'
+      : path.endsWith('/preview')
+        ? 'reader'
+        : path.endsWith('/edit')
+          ? 'editArticle'
+          : 'notFound');
   return (
     <div className="layout">
       <a href="#main" className="skip">
         {t('skip')}
       </a>
       <aside id="sidebar" className={open ? 'sidebar expanded' : 'sidebar'}>
-        <Link to="/dashboard" onClick={() => setOpen(false)} aria-label="SmartCouple">
+        <Link to="/admin/dashboard" onClick={() => setOpen(false)} aria-label="SmartCouple">
           <Brand />
         </Link>
         <nav aria-label={t('editorial')}>
           {links.map(({ to, icon: Icon, label }) => (
             <NavLink
-              end={to !== '/articles' || path === '/articles/new'}
+              end={to !== '/admin/articles' || path === '/admin/articles/new'}
               key={to}
               to={to}
               onClick={() => setOpen(false)}
@@ -174,14 +199,14 @@ function Layout({ path }: { path: string }) {
               </summary>
               <div className="panel profile-menu">
                 <span>{session?.user.email}</span>
-                <Link to="/settings">{t('settings')}</Link>
+                <Link to="/admin/settings">{t('adminSettings')}</Link>
                 <SignOut />
               </div>
             </details>
           </div>
         </header>
         <main id="main" tabIndex={-1} className="main">
-          {title !== 'dashboard' && title !== 'articles' && title !== 'settings' && (
+          {title !== 'dashboard' && title !== 'articles' && title !== 'adminSettings' && (
             <h1 className="route-heading">{t(title)}</h1>
           )}
           <Suspense fallback={<Notice message="loading" positive />}>
@@ -194,26 +219,51 @@ function Layout({ path }: { path: string }) {
 }
 
 const router = createBrowserRouter([
-  { path: '/login', element: <AuthPage key="login" mode="login" /> },
-  { path: '/forgot-password', element: <AuthPage key="forgot" mode="forgot" /> },
-  { path: '/reset-password', element: <AuthPage key="reset" mode="reset" /> },
+  { path: '/', element: <PublicAppPage /> },
+  { path: '/admin/login', element: <AuthPage key="login" mode="login" /> },
+  { path: '/admin/forgot-password', element: <AuthPage key="forgot" mode="forgot" /> },
+  { path: '/admin/reset-password', element: <AuthPage key="reset" mode="reset" /> },
   {
+    path: '/legal/:kind',
+    element: <Suspense fallback={<Notice message="loading" positive />}><PublicLegalPage /></Suspense>,
+  },
+  {
+    path: '/admin',
     element: <Gate />,
     children: [
-      { index: true, element: <Navigate to="/dashboard" replace /> },
-      { path: '/dashboard', element: <Dashboard /> },
-      { path: '/articles', element: <ArticlesPage /> },
-      { path: '/articles/new', element: <EditorPage /> },
-      { path: '/articles/:id/edit', element: <EditorPage editing /> },
-      { path: '/articles/:id/preview', element: <EditorPage preview /> },
-      { path: '/settings', element: <SettingsPage signOut={<SignOut />} /> },
+      { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+      { path: '/admin/dashboard', element: <Dashboard /> },
+      { path: '/admin/articles', element: <ArticlesPage /> },
+      { path: '/admin/articles/new', element: <EditorPage /> },
+      { path: '/admin/articles/:id/edit', element: <EditorPage editing /> },
+      { path: '/admin/articles/:id/preview', element: <EditorPage preview /> },
+      { path: '/admin/settings', element: <SettingsPage signOut={<SignOut />} /> },
+      {
+        element: <OperationsGate />,
+        children: [
+          { path: '/admin/users', element: <UsersPage /> },
+          { path: '/admin/workspaces', element: <WorkspacesPage /> },
+          { path: '/admin/announcements', element: <ContentPage key="announcements" /> },
+          { path: '/admin/application-settings', element: <ApplicationSettingsPage /> },
+          { path: '/admin/privacy-legal', element: <ContentPage key="legal" legal /> },
+        ],
+      },
       { path: '*', element: <NotFound /> },
     ],
   },
+  ...[
+    '/login', '/forgot-password', '/reset-password', '/dashboard', '/articles',
+    '/articles/new', '/articles/:id/edit', '/articles/:id/preview', '/settings',
+    '/users', '/workspaces', '/announcements', '/application-settings', '/privacy-legal',
+  ].map((path) => ({ path, element: <LegacyAdminRedirect /> })),
 ]);
+function LegacyAdminRedirect() {
+  const { pathname, search, hash, state } = useLocation();
+  return <Navigate to={{ pathname: '/admin' + pathname, search, hash }} state={state} replace />;
+}
 function NotFound() {
   return (
-    <Link className="button" to="/dashboard">
+    <Link className="button" to="/admin/dashboard">
       {useLocale().t('dashboard')}
     </Link>
   );
@@ -224,6 +274,8 @@ export function App() {
     <AuthProvider client={client}>
       <RouterProvider router={router} />
     </AuthProvider>
+  ) : window.location.pathname === '/' ? (
+    <RouterProvider router={router} />
   ) : (
     <main className="center-state">
       <section className="panel section stack">

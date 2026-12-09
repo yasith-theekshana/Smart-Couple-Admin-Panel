@@ -81,3 +81,85 @@
 ## 2026-12-02 19:43:54 +05:30 · Production article cover storage
 - Applied only 20261202000400_article_cover_storage.sql to rcloiccaojcbohrfcjxx after an isolated dry run. The article-covers bucket was absent at preflight. No unrelated migrations, role, seed, or vault changes were applied.
 - Live verification passed: the authenticated editorial user uploaded a test PNG, its public URL returned the expected bytes and image type, and the temporary object was removed through Storage. No article records were changed.
+
+## 2026-12-03 00:31:22 +05:30 · Administration expansion inspection and architecture
+- Recovery branches preserve admin 7901bd1 and Flutter b74bd4a. Mobile had pre-existing changes in three audit/status documents. Production migration history verified read-only. Workspace departure 20261129000900 is pending, so the active workspace count must report unavailable.
+- Starting implementation of scoped operations authorization, metadata RPCs, and content publishing. Production deployment remains pending approval.
+
+## 2026-12-03 09:58:55 +05:30 · Production administration expansion schema
+- The owner explicitly approved only 20261203000000_administration_modules.sql. Disposable SQL verification and a fresh isolated production dry run passed. Applied that one migration to rcloiccaojcbohrfcjxx. No legal content, announcements, or APK settings were seeded. Separate registration-agreement, workspace-departure, and workspace-photo migrations were excluded.
+
+## 2026-12-04 00:09:26 +05:30 - Git push started
+- Owner requested a push of live-supabase-integration. Preflight found uncommitted changes and an upstream with no locally recorded divergence.
+
+## 2026-12-04 00:09:27 +05:30 - Git push result
+- Git push succeeded for the committed branch. Working tree changes were excluded.
+
+## 2026-12-06 · Public app page started
+- Inspecting the existing browser routes and APK settings for a public app page.
+
+## 2026-12-06 · Public app page implementation checkpoint
+- Added the bilingual homepage at /, the APK link sourced from Application Settings, and the protected /admin entry. The existing public release read policy supports the page. No local APK was found in the admin or canonical Flutter source file listing.
+
+## 2026-12-06 · Public app page verified locally
+- Lint, strict typecheck, 10 unit tests, 10 Chromium tests and production build passed. Used cached Chromium because the default Playwright revision was unavailable.
+- Browser fixtures confirmed the configured APK link and version, unavailable state when no release is configured, and admin sign-in enforcement. A real hosted APK was not exercised. Public deployment remains pending owner approval.
+
+## 2026-12-06 · Full public website started
+- Expanding the app homepage into a responsive public product website with navigation, installation guidance and FAQ.
+
+## 2026-12-06 · Public website implementation checkpoint
+- Added responsive public navigation, hero artwork from the existing mobile assets, feature descriptions, APK installation and FAQ sections, and footer links to legal pages and admin.
+
+## 2026-12-06 · Full public website verified locally
+- Production build and all 10 Chromium tests passed. Verified mobile navigation, FAQ expansion, layout width, configured APK link and protected admin entry. Started the local preview on port 5173. Public deployment remains pending owner approval.
+
+## 2026-12-06 · Git checkpoint and remote verification
+- Verified that live-supabase-integration tracks origin/live-supabase-integration on the existing Smart-Couple-Admin-Panel GitHub repository. Preparing the public website and its administration dependencies for a local commit.
+- Verified the commit scope includes the public website, the administration modules it uses, tests, and the project history. Prior checks passed lint, production build and 10 browser tests.
+
+## 2026-12-10 · Android APK build started
+- Checking the Flutter release configuration for a local APK build.
+
+## 2026-12-10 · Android signing checkpoint
+- The Flutter checkout has no android/key.properties. Started a debug APK build in an isolated copy using the existing local Dart defines. The source checkout is read-only for this task.
+
+## 2026-12-10 - Admin URL update started
+- Reviewing route definitions, links, and authentication redirects for the /admin prefix.
+
+## 2026-12-10 · Android debug APK built and verified
+- Fresh debug APK built from the isolated copy and saved as SmartCouple-1.0.0-build1-debug-2026-12-10.apk. Android build tools verified its signature and package metadata. Owner signing configuration is required for a distributable release APK.
+
+## 2026-12-10 - Admin URL update verified locally
+- Moved admin navigation, sign-in and recovery to /admin, with redirects for older admin URLs. Public home and legal URLs retain their existing paths.
+- Lint, typecheck, 10 unit tests, production build and 10 fixture-backed Chromium tests passed. The local login URL returned HTTP 200 on port 5173.
+- Public deployment and Supabase Auth configuration were untouched. The deployment guide records the new recovery callback allow-list entry.
+
+## 2026-12-10 · Android launcher icon update started
+- The existing APK uses the Flutter logo. Rebuilding the debug APK with the existing SmartCouple artwork in the isolated Flutter build copy.
+
+## 2026-12-10 · SmartCouple launcher APK verified
+- Rebuilt the debug APK using the SmartCouple logo at all five Android icon densities. Verified the APK signature, manifest icon references and packaged launcher image. Icon changes were applied only to the isolated build copy.
+
+## 2026-12-10 · Android Back navigation started
+- Flat Flutter routes reached by replacement can exit on Android Back. Implementing in-app fallback destinations in the isolated build copy and verifying actual Back dispatch with Flutter tests.
+
+## 2026-12-10 - Admin email-code recovery started
+- Adding code entry to the admin password reset flow and preserving existing recovery links.
+
+## 2026-12-10 - Admin email-code recovery checkpoint
+- Added code request and verification in the admin panel. The shared Supabase recovery email requires the Token template variable to deliver the code.
+
+## 2026-12-10 · Android Back APK verified locally
+- Debug APK rebuilt with the SmartCouple icon and Back navigation fix. APK signature verification and all 103 Flutter tests passed, including system Back dispatch on standalone routes, pushed screens, and tabs. Verified the source patch applies to the read-only Flutter checkout. Physical Android testing remains pending.
+
+## 2026-12-10 - Admin email-code recovery verified locally
+- Sign-in and settings open the same password reset form. The form verifies the Supabase recovery code before opening the new-password screen. Existing link callbacks remain supported.
+- Lint, typecheck, 10 unit tests, production build and 11 fixture-backed Chromium tests passed. Browser coverage exercised invalid and valid codes and the existing PKCE callback.
+- Shared production Auth configuration was left untouched. The deployment guide documents the template variable required for code delivery, which was not verified live.
+
+## 2026-12-10 · Workspace photo upload diagnosis started
+- Comparing the APK image picker and upload flow with the deployed private photo function and verification history.
+
+## 2026-12-10 · Workspace photo diagnosis checkpoint
+- Confirmed the APK uses the current photo picker and private upload client. Hosted photo migrations and authenticated API tests are recorded in the mobile history. A current unauthenticated read reached the project gateway and returned HTTP 401. The client displays a generic message for distinct Edge Function errors, so the specific phone failure is unconfirmed without its symptom or an authenticated disposable reproduction. No production writes performed.

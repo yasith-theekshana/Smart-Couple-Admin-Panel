@@ -804,3 +804,216 @@ dialog p {
     max-width: 6.2rem;
   }
 }
+
+.sidebar nav {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+
+.public-app {
+  --site-text: #2f2330;
+  --site-secondary: #625461;
+  --site-accent: #863b59;
+  --site-line: #e8dce3;
+  min-height: 100svh;
+  background: #fffcf9;
+  color: var(--site-text);
+}
+.public-app-header,
+.public-app-footer,
+.public-app-main {
+  width: min(100% - 2.5rem, 72rem);
+  margin-inline: auto;
+}
+.public-app-header,
+.public-app-footer,
+.public-app-brand,
+.public-app-header nav,
+.public-app-footer > div {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.public-app-header,
+.public-app-footer {
+  min-height: 5rem;
+  justify-content: space-between;
+}
+.public-app-brand {
+  gap: 0.6rem;
+  font-weight: 750;
+}
+.public-app-brand img { border-radius: 0.65rem; }
+.public-app-header nav { gap: clamp(0.75rem, 3vw, 2rem); }
+.public-app-header nav a,
+.public-app-footer a { color: var(--site-secondary); }
+.public-app-header nav a:hover,
+.public-app-footer a:hover {
+  text-decoration: underline;
+}
+.public-app-header select { font-size: 0.85rem; }
+.public-app-footer {
+  border-top: 1px solid var(--site-line);
+  font-size: 0.875rem;
+  padding-block: 1rem;
+}
+.public-app-footer > div { flex-wrap: wrap; }
+
+.public-app-hero {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 2rem;
+  padding: clamp(2rem, 6vw, 5.5rem);
+  border-radius: 2rem;
+  background: radial-gradient(ellipse at 92% 10%, #f6e0e9, transparent 57%), #fbede7;
+}
+.public-app-intro {
+  display: grid;
+  justify-items: start;
+  gap: 1.35rem;
+}
+.public-app-hero h1 {
+  font-size: clamp(2.65rem, 6.3vw, 5.25rem);
+  max-width: 12ch;
+}
+.public-app p {
+  color: var(--site-secondary);
+  line-height: 1.65;
+}
+.public-app-intro p {
+  max-width: 34rem;
+  font-size: 1.1rem;
+}
+.public-app .public-app-cta {
+  background: var(--site-accent);
+  border-color: var(--site-accent);
+  color: white;
+}
+.public-app .public-app-cta:hover {
+  background: #6b2b45;
+  border-color: #6b2b45;
+}
+.public-app-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(100%, 23rem);
+  min-height: 20rem;
+  border-radius: 48% 48% 24% 24%;
+  background: #efd2de;
+}
+.public-app-photo {
+  width: min(65%, 12.5rem);
+  height: auto;
+  border: 0.4rem solid #fff8f4;
+  border-radius: 6.5rem 6.5rem 1.1rem 1.1rem;
+  box-shadow: 0 14px 28px #5f2a4926;
+}
+.public-app-icon {
+  position: absolute;
+  right: 7%;
+  bottom: 8%;
+  border: 0.25rem solid #fff8f4;
+  border-radius: 1.45rem;
+  box-shadow: 0 12px 22px #5f2a4930;
+}
+.public-app-section { padding-block: clamp(2.75rem, 7vw, 5.5rem); }
+.public-app h2 {
+  font: 600 clamp(1.9rem, 4vw, 3.05rem)/1.16 'Playfair Display', Georgia, serif;
+}
+.public-app-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.public-app-features li {
+  padding: 1.25rem;
+  border: 1px solid var(--site-line);
+  border-radius: 1.1rem;
+  background: white;
+}
+.public-app-feature-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  color: var(--site-accent);
+  background: #faedf3;
+}
+.public-app-features h3 {
+  margin: 0.85rem 0 0.4rem;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.public-app-features p { font-size: 0.925rem; }
+.public-app-download {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem;
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  border-radius: 1.5rem;
+  background: #f6e8ef;
+}
+.public-app-download > div > svg {
+  color: var(--site-accent);
+  margin-bottom: 0.5rem;
+}
+.public-app-download h2 { margin-bottom: 0.6rem; }
+.public-app-release {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+}
+.public-app-release span {
+  font-size: 0.875rem;
+  color: var(--site-secondary);
+}
+.public-app-faq {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 2rem;
+}
+.public-app-faq details { border-bottom: 1px solid var(--site-line); }
+.public-app-faq summary {
+  padding-block: 1rem;
+  font-weight: 650;
+}
+.public-app-faq details p { padding-bottom: 1rem; }
+
+@media (max-width: 52rem) {
+  .public-app-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 39rem) {
+  .public-app-header {
+    flex-wrap: wrap;
+    padding-block: 0.75rem;
+  }
+  .public-app-header nav {
+    order: 1;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .public-app-hero,
+  .public-app-download,
+  .public-app-faq {
+    grid-template-columns: 1fr;
+  }
+  .public-app-art { min-height: 15rem; }
+  .public-app-photo { width: min(54%, 10rem); }
+  .public-app-icon { width: 4rem; height: auto; }
+  .public-app-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 24rem) {
+  .public-app-features { grid-template-columns: 1fr; }
+}

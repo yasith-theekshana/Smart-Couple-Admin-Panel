@@ -78,7 +78,7 @@ export function ArticlesPage() {
     <div className="stack">
       <div className="page-intro">
         <h1>{t('articles')}</h1>
-        <Link className="button primary" to="/articles/new">
+        <Link className="button primary" to="/admin/articles/new">
           <Plus size={18} />
           {t('create')}
         </Link>
@@ -167,7 +167,7 @@ export function ArticlesPage() {
                           <Cover url={row.cover_image_url} compact />
                         </td>
                         <th scope="row">
-                          <Link to={`/articles/${row.id}/edit`}>
+                          <Link to={`/admin/articles/${row.id}/edit`}>
                             {(lang === 'en' ? row.title_en : row.title_fr) ||
                               row.title_fr ||
                               row.title_en}
@@ -181,8 +181,8 @@ export function ArticlesPage() {
                         <td>{date(row.published_at)}</td>
                         <td>
                           <div className="row table-actions">
-                            <Link to={`/articles/${row.id}/edit`}>{t('edit')}</Link>
-                            <Link to={`/articles/${row.id}/preview`}>{t('preview')}</Link>
+                            <Link to={`/admin/articles/${row.id}/edit`}>{t('edit')}</Link>
+                            <Link to={`/admin/articles/${row.id}/preview`}>{t('preview')}</Link>
                             <button disabled={pending} onClick={() => void change(row)}>
                               {t(row.status === 'draft' ? 'publish' : 'unpublish')}
                             </button>
