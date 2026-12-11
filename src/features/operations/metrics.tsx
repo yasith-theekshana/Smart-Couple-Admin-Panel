@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { Notice, Empty } from '@/components/ui';
 import { useLocale } from '@/locales';
-import { useOperation, type DashboardData, type UserPage, type WorkspacePage } from './data';
+import {
+  useOperation,
+  type DashboardData,
+  type UserPage,
+  type WorkspaceNotificationPage,
+  type WorkspacePage,
+} from './data';
 
 export function OperationsGate() {
   const q = useOperation<boolean>('is_operations_admin');
@@ -261,6 +267,55 @@ export function UsersPage() {
     </section>
   );
 }
+function WorkspaceNotifications() {
+  const { t, lang } = useLocale();
+  const [page, setPage] = useState(0);
+  const q = useOperation<WorkspaceNotificationPage>('operations_workspace_notifications', {
+    p_page: page,
+  });
+  const dateTime = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <section className="panel section stack" aria-labelledby="workspace-notifications-title">
+      <div className="filters">
+        <h2 id="workspace-notifications-title">{t('workspaceNotifications')}</h2>
+        <button className="button" disabled={q.isFetching} onClick={() => void q.refetch()}>
+          {t('workspaceNotificationRefresh')}
+        </button>
+      </div>
+      {q.isPending && <Notice message="loading" positive />}
+      {q.isError && <Notice message={q.error.message} />}
+      {q.data &&
+        (q.data.total === 0 ? (
+          <Empty message="workspaceNotificationEmpty" />
+        ) : (
+          <>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('workspaceNotificationEvent')}</th>
+                    <th scope="col">{t('workspaceNotificationTime')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {q.data.rows.map(({ id, event, created_at }) => (
+                    <tr key={id}>
+                      <td>{t(`workspaceEvent_${event}`)}</td>
+                      <td>
+                        <time dateTime={created_at}>{dateTime.format(new Date(created_at))}</time>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Paging page={page} total={q.data.total} setPage={setPage} />
+          </>
+        ))}
+    </section>
+  );
+}
+
 export function WorkspacesPage() {
   const { t, lang } = useLocale();
   const [filters, update] = useState({ from: '', to: '', desc: true, page: 0 });
@@ -275,6 +330,7 @@ export function WorkspacesPage() {
   });
   return (
     <div className="stack">
+      <WorkspaceNotifications />
       {q.data && (
         <>
           <MetricCards

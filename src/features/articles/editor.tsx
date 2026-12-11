@@ -26,29 +26,56 @@ import { Reader } from './preview';
 import { useArticle, useArticles } from './queries';
 
 const formats = [
-  { name: 'heading', icon: Heading, insert: (text: string) => '## ' + text },
-  { name: 'bold', icon: Bold, insert: (text: string) => '**' + text + '**' },
-  { name: 'italic', icon: Italic, insert: (text: string) => '*' + text + '*' },
-  {
-    name: 'list',
-    icon: List,
-    insert: (text: string) =>
-      text
-        .split('\n')
-        .map((line) => '- ' + line)
-        .join('\n'),
-  },
-  {
-    name: 'quote',
-    icon: Quote,
-    insert: (text: string) =>
-      text
-        .split('\n')
-        .map((line) => '> ' + line)
-        .join('\n'),
-  },
-  { name: 'link', icon: Link2, insert: (text: string) => '[' + text + '](https://)' },
-] satisfies { name: Message; icon: typeof Bold; insert: (text: string) => string }[];
+  { name: 'heading', icon: Heading, prefix: '## ' },
+  { name: 'bold', icon: Bold, prefix: '**', suffix: '**' },
+  { name: 'italic', icon: Italic, prefix: '*', suffix: '*' },
+  { name: 'list', icon: List, prefix: '- ' },
+  { name: 'quote', icon: Quote, prefix: '"', suffix: '"' },
+  { name: 'link', icon: Link2, prefix: '[', suffix: '](https://)' },
+] satisfies { name: Message; icon: typeof Bold; prefix: string; suffix?: string }[];
+
+function formatSelection(area: HTMLTextAreaElement, format: (typeof formats)[number]) {
+  const { value } = area;
+  let { selectionStart: start, selectionEnd: end } = area;
+  const { name, prefix, suffix } = format;
+  if (suffix === undefined) {
+    if (end > start && value[end - 1] === '\n') end--;
+    start = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1;
+    const nextLine = value.indexOf('\n', end);
+    end = nextLine === -1 ? value.length : nextLine;
+  }
+  if (name === 'bold' || name === 'italic' || name === 'quote') {
+    const selection = value.slice(start, end);
+    const trimmed = selection.trim();
+    if (trimmed) {
+      start += selection.indexOf(trimmed);
+      end = start + trimmed.length;
+    }
+  }
+  const selected = value.slice(start, end);
+  if (name === 'quote' && value[start - 1] === prefix && value[end] === suffix) {
+    return {
+      value: value.slice(0, start - 1) + selected + value.slice(end + 1),
+      start: start - 1,
+      end: end - 1,
+    };
+  }
+  const replacement =
+    suffix === undefined
+      ? selected
+          .split('\n')
+          .map((line) => prefix + line)
+          .join('\n')
+      : prefix + selected + suffix;
+  const textStart = start + prefix.length;
+  const textEnd = start + replacement.length - (suffix?.length ?? 0);
+  const urlStart = textEnd + ']('.length;
+  return {
+    value: value.slice(0, start) + replacement + value.slice(end),
+    start: name === 'link' && selected ? urlStart : textStart,
+    end: name === 'link' && selected ? urlStart + 'https://'.length : textEnd,
+  };
+}
 
 export function EditorPage({
   editing = false,
@@ -98,6 +125,7 @@ function Editor({
   const navigate = useNavigate();
   const categories = useArticles();
   const [existing, setExisting] = useState(article);
+  const [customCategory, setCustomCategory] = useState(false);
   const [message, setMessage] = useState('');
   const [coverFile, setCoverFile] = useState<File>();
   const [coverIssue, setCoverIssue] = useState<string>();
@@ -120,6 +148,15 @@ function Editor({
   });
   const values = watch();
   const language = values.language;
+  const categoryOptions = [
+    ...new Set([
+      ...Object.keys(knownCategories),
+      ...(categories.data ?? []).map((row) => row.category),
+      existing?.category ?? '',
+    ]),
+  ]
+    .filter(Boolean)
+    .sort((a, b) => category(a).localeCompare(category(b)));
   useEffect(() => {
     if (!coverFile) return;
     const url = URL.createObjectURL(coverFile);
@@ -139,9 +176,12 @@ function Editor({
     if (coverIssue) return;
     const parsed = articleSchemaFor(form.language).safeParse(selectedContent(form, form.language));
     if (!parsed.success) {
-      parsed.error.issues.forEach((issue, index) =>
-        setError(issue.path[0] as Field, { message: issue.message }, { shouldFocus: index === 0 }),
-      );
+      parsed.error.issues.forEach((issue, index) => {
+        const name = issue.path[0] as Field;
+        const focusCategory = index === 0 && name === 'category' && !customCategory;
+        setError(name, { message: issue.message }, { shouldFocus: index === 0 && !focusCategory });
+        if (focusCategory) document.getElementById('article-category')?.focus();
+      });
       return;
     }
     try {
@@ -185,40 +225,67 @@ function Editor({
         </label>
         {markdown && (
           <div className="toolbar">
-            {formats.map(({ name: tool, icon: Icon, insert }) => (
+            {formats.map((format) => (
               <button
-                key={tool}
+                key={format.name}
                 type="button"
                 className="icon-button"
-                aria-label={t(tool)}
-                title={t(tool)}
-                onClick={() => {
-                  const area = document.getElementById(id) as HTMLTextAreaElement;
-                  const start = area.selectionStart;
-                  const end = area.selectionEnd;
-                  const replacement = insert(area.value.slice(start, end));
-                  setValue(name, area.value.slice(0, start) + replacement + area.value.slice(end), {
-                    shouldDirty: true,
-                  });
-                  requestAnimationFrame(() => {
-                    area.focus();
-                    area.setSelectionRange(start, start + replacement.length);
-                  });
+                aria-label={t(format.name)}
+                title={t(format.name)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  const area = event.currentTarget.closest('.field')?.querySelector('textarea');
+                  if (!area) return;
+                  const edit = formatSelection(area, format);
+                  setValue(name, edit.value, { shouldDirty: true, shouldTouch: true });
+                  area.focus();
+                  area.setSelectionRange(edit.start, edit.end);
                 }}
               >
-                <Icon size={17} />
+                <format.icon size={17} />
               </button>
             ))}
           </div>
         )}
         {multiline ? (
           <textarea {...attributes} rows={markdown ? 10 : 3} />
+        ) : name === 'category' ? (
+          <>
+            <select
+              id={id}
+              aria-invalid={!customCategory && !!errors[name]}
+              aria-describedby={!customCategory ? attributes['aria-describedby'] : undefined}
+              value={
+                customCategory ? 'custom' : values.category ? `category:${values.category}` : ''
+              }
+              onChange={(event) => {
+                const choice = event.currentTarget.value;
+                setCustomCategory(choice === 'custom');
+                clearErrors(name);
+                setValue(name, choice === 'custom' ? '' : choice.slice('category:'.length), {
+                  shouldDirty: true,
+                });
+              }}
+            >
+              <option value="" disabled>
+                {t('selectCategory')}
+              </option>
+              {categoryOptions.map((value) => (
+                <option key={value} value={`category:${value}`}>
+                  {category(value)}
+                </option>
+              ))}
+              <option value="custom">{t('addCategory')}</option>
+            </select>
+            {customCategory && (
+              <label>
+                {t('newCategory')}
+                <input {...attributes} id={id + '-custom'} maxLength={limits.category} />
+              </label>
+            )}
+          </>
         ) : (
-          <input
-            {...attributes}
-            type="text"
-            list={name === 'category' ? 'article-categories' : undefined}
-          />
+          <input {...attributes} type="text" />
         )}
         {errors[name]?.message && (
           <span id={id + '-error'} className="field-error" role="alert">
@@ -243,6 +310,7 @@ function Editor({
                 setExisting(latest);
                 setCoverFile(undefined);
                 setCoverIssue(undefined);
+                setCustomCategory(false);
                 const loaded = toForm(latest);
                 reset({ ...loaded, language: articleLanguage(loaded) });
                 setMessage('');
@@ -319,18 +387,6 @@ function Editor({
               {t('removeCover')}
             </button>
           )}
-          <datalist id="article-categories">
-            {[
-              ...new Set([
-                ...Object.keys(knownCategories),
-                ...(categories.data ?? []).map((row) => row.category),
-              ]),
-            ].map((value) => (
-              <option key={value} value={value}>
-                {category(value)}
-              </option>
-            ))}
-          </datalist>
         </section>
         <div className="row editor-actions">
           <button className="button primary" disabled={isSubmitting} type="submit">

@@ -323,6 +323,12 @@ select {
 .sidebar nav {
   display: grid;
   gap: 0.3rem;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sidebar nav::-webkit-scrollbar {
+  display: none;
 }
 .sidebar nav a {
   display: flex;
@@ -804,12 +810,6 @@ dialog p {
     max-width: 6.2rem;
   }
 }
-
-.sidebar nav {
-  min-height: 0;
-  overflow-y: auto;
-}
-
 
 .public-app {
   --site-text: #2f2330;

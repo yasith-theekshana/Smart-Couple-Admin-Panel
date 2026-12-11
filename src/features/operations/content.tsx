@@ -46,7 +46,7 @@ export function ContentPage({ legal = false }: { legal?: boolean }) {
     update((f) => ({ ...f, page: 0, [key]: value }));
   const [editing, setEditing] = useState<{ row?: Content; revision?: boolean }>();
   const [preview, setPreview] = useState<Content>();
-  const [removing, setRemoving] = useState<Announcement>();
+  const [removing, setRemoving] = useState<Content>();
   const [message, show] = useState('');
   const [busy, busying] = useState(false);
   const q = useQuery({
@@ -77,17 +77,30 @@ export function ContentPage({ legal = false }: { legal?: boolean }) {
     busying(true);
     show('');
     try {
-      const operation = payload ? client.from(table).update(payload) : client.from(table).delete();
-      const { error } = await operation
-        .eq('id', row.id)
-        .eq('updated_at', row.updated_at)
-        .select('id')
-        .single();
-      if (error) throw new Error(operationError(error));
+      if (!payload && isLegal(row)) {
+        const removed = await rpc<boolean>(client, 'remove_legal_version', {
+          p_id: row.id,
+          p_updated_at: row.updated_at,
+        });
+        if (!removed) throw new Error('conflict');
+        await cache.invalidateQueries({ queryKey: ['public-legal'] });
+      } else {
+        const operation = payload ? client.from(table).update(payload) : client.from(table).delete();
+        const { error } = await operation
+          .eq('id', row.id)
+          .eq('updated_at', row.updated_at)
+          .select('id')
+          .single();
+        if (error) throw new Error(operationError(error));
+      }
+      if (!payload && filters.page > 0 && q.data?.rows.length === 1) {
+        update((current) => current === filters ? { ...current, page: current.page - 1 } : current);
+      }
       await cache.invalidateQueries({ queryKey: ['operations'] });
       show('saved');
     } catch (error) {
-      show(error instanceof Error ? error.message : 'saveError');
+      const key = error instanceof Error ? error.message : 'saveError';
+      show(!payload && isLegal(row) && key === 'operationsMigration' ? 'legalRemovalMigration' : key);
     } finally {
       busying(false);
       setRemoving(undefined);
@@ -229,26 +242,24 @@ export function ContentPage({ legal = false }: { legal?: boolean }) {
                               </button>
                             )}
                             {!isLegal(row) && (
-                              <>
-                                <button
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void change(row, {
-                                      status: row.status === 'draft' ? 'published' : 'draft',
-                                    })
-                                  }
-                                >
-                                  {t(row.status === 'draft' ? 'publish' : 'unpublish')}
-                                </button>
-                                <button
-                                  disabled={busy}
-                                  className="red-text"
-                                  onClick={() => setRemoving(row)}
-                                >
-                                  {t('delete')}
-                                </button>
-                              </>
+                              <button
+                                disabled={busy}
+                                onClick={() =>
+                                  void change(row, {
+                                    status: row.status === 'draft' ? 'published' : 'draft',
+                                  })
+                                }
+                              >
+                                {t(row.status === 'draft' ? 'publish' : 'unpublish')}
+                              </button>
                             )}
+                            <button
+                              disabled={busy}
+                              className="red-text"
+                              onClick={() => setRemoving(row)}
+                            >
+                              {t('delete')}
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -263,12 +274,18 @@ export function ContentPage({ legal = false }: { legal?: boolean }) {
       </section>
       {removing && (
         <Confirm
-          title="deleteAnnouncement"
+          title={isLegal(removing)
+            ? removing.status === 'published' ? 'deletePublishedLegal' : 'deleteLegalDraft'
+            : 'deleteAnnouncement'}
           action="delete"
           busy={busy}
           onCancel={() => setRemoving(undefined)}
           onConfirm={() => void change(removing, null)}
-        />
+        >
+          {isLegal(removing) && removing.status === 'published' && (
+            <p>{t('deletePublishedLegalDetail')}</p>
+          )}
+        </Confirm>
       )}
     </div>
   );

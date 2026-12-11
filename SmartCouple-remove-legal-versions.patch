@@ -1,0 +1,70 @@
+diff --git a/supabase/migrations/20261211000400_remove_legal_versions.sql b/supabase/migrations/20261211000400_remove_legal_versions.sql
+new file mode 100644
+--- /dev/null
++++ b/supabase/migrations/20261211000400_remove_legal_versions.sql
+@@ -0,0 +1,65 @@
++create table smartcouple_private.legal_withdrawals (
++  document_id uuid primary key references public.app_legal_versions(id),
++  withdrawn_at timestamptz not null default statement_timestamp()
++);
++
++alter table smartcouple_private.legal_withdrawals enable row level security;
++revoke all on smartcouple_private.legal_withdrawals from public, anon, authenticated, service_role;
++
++create function smartcouple_private.is_legal_withdrawn(p_id uuid)
++returns boolean language sql stable security definer set search_path='' as $$
++  select exists (
++    select 1 from smartcouple_private.legal_withdrawals where document_id = p_id
++  )
++$$;
++
++revoke execute on function smartcouple_private.is_legal_withdrawn(uuid)
++  from public, anon, authenticated, service_role;
++grant execute on function smartcouple_private.is_legal_withdrawn(uuid) to authenticated;
++
++alter policy legal_admin_read on public.app_legal_versions
++  using ((select public.is_operations_admin()) and not smartcouple_private.is_legal_withdrawn(id));
++
++create function public.remove_legal_version(p_id uuid, p_updated_at timestamptz)
++returns boolean language plpgsql security definer set search_path='' as $$
++declare
++  version_status text;
++begin
++  perform smartcouple_private.require_operations_admin();
++
++  select status into version_status
++    from public.app_legal_versions
++    where id = p_id and updated_at = p_updated_at
++    for no key update;
++  if not found then return false; end if;
++
++  if version_status = 'draft' then
++    delete from public.app_legal_versions where id = p_id;
++  else
++    -- Serialize withdrawal with publication and recording signup agreements.
++    perform pg_catalog.pg_advisory_xact_lock(261203, 1);
++    insert into smartcouple_private.legal_withdrawals (document_id)
++      values (p_id) on conflict (document_id) do nothing;
++  end if;
++  return found;
++end
++$$;
++
++revoke execute on function public.remove_legal_version(uuid, timestamptz)
++  from public, anon, authenticated, service_role;
++grant execute on function public.remove_legal_version(uuid, timestamptz) to authenticated;
++
++create or replace function public.current_app_legal(p_kind text) returns jsonb
++language sql stable security definer set search_path='' as $$
++  select jsonb_build_object(
++    'id', id, 'kind', kind, 'version', version, 'effective_on', effective_on,
++    'title_fr', title_fr, 'title_en', title_en, 'content_fr', content_fr, 'content_en', content_en
++  )
++  from public.app_legal_versions
++  where kind = p_kind
++    and status = 'published'
++    and effective_on <= (statement_timestamp() at time zone 'UTC')::date
++    and not smartcouple_private.is_legal_withdrawn(id)
++  order by effective_on desc, published_at desc, id desc
++  limit 1
++$$;
