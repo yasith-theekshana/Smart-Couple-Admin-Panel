@@ -163,3 +163,112 @@
 
 ## 2026-12-10 · Workspace photo diagnosis checkpoint
 - Confirmed the APK uses the current photo picker and private upload client. Hosted photo migrations and authenticated API tests are recorded in the mobile history. A current unauthenticated read reached the project gateway and returned HTTP 401. The client displays a generic message for distinct Edge Function errors, so the specific phone failure is unconfirmed without its symptom or an authenticated disposable reproduction. No production writes performed.
+
+## 2026-12-10 - GitHub branch publication verified
+- Published the existing main baseline at d3e8c13 and feature/admin-password-recovery at 17adcab. Verified both remote refs and configured local upstream tracking. The feature branch contains the public website checkpoint and admin URL and recovery changes. APKs and the Android patch remain local.
+
+## 2026-12-10 · Workspace photo audit and correction started
+- Auditing Android selection, Functions request/response handling and hosted storage behavior after the reported failure.
+
+## 2026-12-10 · Workspace photo resume fix verified
+- Regression test reproduced workspace form disposal during resume-triggered refresh. The isolated fix keeps the loaded member form mounted and refreshes the displayed photo after save. All 11 widget tests passed, the debug APK signature verified, and installation on Pixel 7 succeeded. The source patch passed apply-check. No authenticated upload or production write was performed in this audit.
+
+## 2026-12-10 · Personal photo upload removal started
+- Removing the personal profile photo picker from the isolated Android build while retaining display and deletion of existing photos and shared workspace photo editing.
+
+## 2026-12-10 · Personal photo upload removal verified
+- Removed the personal profile upload button and picker code. Preserved display, retry and removal for existing photos. The workspace uploader remains available. Targeted analysis, 11 widget tests, APK signature verification, emulator installation and source patch apply-check passed.
+
+## 2026-12-10 - Hosted admin CSP diagnosis started
+- Tracing the reported browser warning to Zod's runtime code-generation probe under the Vercel Content Security Policy.
+
+## 2026-12-10 - Hosted admin CSP diagnosis and local fix verified
+- The public /admin returned HTTP 200 and showed the sign-in page at /admin/login. Zod's runtime code-generation probe explains the console warning. Disabled the probe for admin validation without modifying the Vercel security policy.
+- Production build, lint and all 10 unit tests passed. Chromium served the production build with the Vercel headers, rendered admin sign-in, validated an invalid email, and reported zero CSP violations. The fix remains local pending push and deployment approval.
+
+## 2026-12-10 · Account legal documents diagnosis started
+- Checking the effective public legal documents and the Account legal reader before rebuilding the Android APK.
+
+## 2026-12-10 · Account legal APK verified
+- Live read-only RPC checks returned HTTP 200 and null for both privacy and terms, confirming there are no effective published versions. The Account reader now distinguishes unpublished documents from retryable loading failures. Widget fixtures verified both published documents display and the unpublished state is explicit. All 12 targeted widget tests, APK signature verification, Pixel 7 installation and source patch apply-check passed. Live document text remains dependent on owner-approved publication.
+
+## 2026-12-11 - Workspace notifications
+- Added a notification feed to Workspace Management for workspace owners leaving, partners leaving, and workspace deletions. The shared Supabase migration records events and provides an operations-admin-only paginated RPC. The feed shows event type and time without exposing account identifiers or workspace names.
+- Verification passed: Admin Panel lint and typecheck, plus disposable PostgreSQL checks for event recording, pagination, and denial of access to regular accounts. Hosted deployment is pending.
+
+## 2026-12-11 - Admin editor and navigation fixes started
+- Reviewing Application Settings navigation, article category selection, and shared rich-text controls.
+
+## 2026-12-11 - Admin editor implementation checkpoint
+- Removed the Application Settings navigation and route, replaced article category suggestions with a styled select and custom entry, and corrected formatting and cursor handling in the article editor.
+- Added browser coverage for category persistence, hidden navigation, and Markdown output.
+
+## 2026-12-11 - Admin editor and navigation fixes verified locally
+- Passed lint, typecheck, 10 unit tests, production build, and 11 fixture-backed Chromium tests. Browser checks verified all six formatting buttons, category save and reopen, and removal of the Application Settings tab.
+- Custom categories are stored with their articles and appear in the picker from saved articles. Hosted deployment is pending.
+
+## 2026-12-11 - Quote and sidebar fixes started
+- Inspecting Markdown quote boundaries and sidebar overflow.
+
+## 2026-12-11 - Quote and sidebar implementation checkpoint
+- Isolated quoted lines from nearby paragraphs, added quote removal on repeated activation, and hid the sidebar scrollbar while retaining scrolling.
+- Added browser checks for quote boundaries and navigation in a short viewport.
+
+## 2026-12-11 - Quote and sidebar fixes verified locally
+- Lint, production build with type checking, and all 11 fixture-backed Chromium tests passed. Verified multiple quoted lines stay separate from surrounding paragraphs, quote formatting can be removed, typing into an empty quote works, and a short sidebar scrolls with its scrollbar hidden.
+- Hosted deployment is pending.
+
+## 2026-12-11 - Mobile article quote diagnosis started
+- Comparing the reported reading screen with the Flutter article renderer and the admin editor's saved Markdown.
+
+## 2026-12-11 - Mobile quote style checkpoint
+- Confirmed the screenshot's italic body text matches the Flutter blockquote styling. Added a gold leading rule and shaded quote background in an isolated Flutter copy. The source patch passes apply-check.
+
+## 2026-12-11 - Mobile quote APK disk-space blocker
+- The widget regression passed before the APK build. Gradle packaging and the repeat widget run then hit an out-of-space error on C:. Checking available workspace storage for a clean retry.
+
+## 2026-12-11 - Mobile quote styling verified
+- The retry on the workspace drive passed all three targeted Flutter tests and completed the Android debug APK. Targeted Dart analysis reported no issues, the patch passes apply-check against the canonical checkout, and APK signature and copy verification passed.
+- The debug APK and Flutter patch are in the admin workspace. Physical device testing and release deployment remain pending.
+
+## 2026-12-11 - Inline quotation marks started
+- Owner clarified that the article toolbar should insert literal double quotation marks around selected text.
+
+## 2026-12-11 - Inline quotation marks checkpoint
+- Changed the Quote button to insert plain double quotation marks and updated the browser regression to check the editor, live preview, and saved article.
+
+## 2026-12-11 - Inline quotation marks verified locally
+- Lint, production build with type checking, and all 11 fixture-backed Chromium tests passed. Verified literal double quotes in the editor, live preview, and saved article. Hosted deployment is pending.
+
+## 2026-12-11 - Quote follow-up started
+- Checking local and hosted editor versions after the reported failure.
+
+## 2026-12-11 - Quote follow-up verified locally
+- Re-ran the focused Chromium test and confirmed literal double quotes survive saving and reopening. Started the local editor on port 5173. Hosted URL and deployment approval are pending.
+
+## 2026-12-11 - Legal policy deletion started
+- Checking legal draft deletion and publication permissions.
+
+## 2026-12-11 - Legal policy draft deletion checkpoint
+- Added confirmed deletion for unpublished legal drafts and prepared a draft-only operations RLS migration patch. The patch passes apply-check against the read-only Flutter checkout.
+
+## 2026-12-11 - Legal policy draft deletion verified locally
+- Lint, production build with type checking, and all 11 fixture-backed browser tests passed. Confirmed cancellation, deletion of a legal draft, and continued public access to the published version.
+- The backend migration passed source apply-check. Production migration and deployment are pending.
+
+## 2026-12-11 - Published legal policy deletion started
+- The reported rows are all published. Extending confirmed deletion to published versions and updating the migration patch.
+
+## 2026-12-11 - Legal removal migration warning follow-up
+- Traced the generic migration notice on policy removal to the new removal RPC dependency and added a specific message.
+
+- Type checking, focused browser coverage of draft and published removal, and Flutter source patch apply-check passed. Production migration awaits explicit owner approval.
+
+## 2026-12-11 - Production legal removal migration started
+- Owner approved migration 20261211000400. Checking live access and migration prerequisites.
+
+## 2026-12-11 - Production legal removal migration applied
+- Applied only 20261211000400 after an exact dry run. Verified history and RPC grants. All three existing versions remain and the withdrawal table is empty.
+
+## 2026-12-12 - Git push and submission refresh started
+- Owner requested a Git push and updated source submission ZIP.

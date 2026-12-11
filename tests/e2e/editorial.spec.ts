@@ -75,6 +75,14 @@ async function backend(
           .find((entry) => entry.kind === kind && entry.status === 'published') ?? null,
       );
     }
+    if (url.pathname.endsWith('/remove_legal_version')) {
+      if (!options.operations) return respond({ code: '42501' }, 403);
+      const { p_id, p_updated_at } = request.postDataJSON();
+      const index = legalRows.findIndex((row) => row.id === p_id && row.updated_at === p_updated_at);
+      if (index < 0) return respond(false);
+      legalRows.splice(index, 1);
+      return respond(true);
+    }
     if (url.pathname.endsWith('/app_legal_versions')) {
       if (!options.operations) return respond({ code: '42501' }, 403);
       if (method === 'GET')
@@ -93,6 +101,17 @@ async function backend(
         if (!existing || existing.status === 'published') return respond({ code: '42501' }, 403);
         Object.assign(existing, request.postDataJSON(), { updated_at: new Date().toISOString() });
         return respond({ id: existing.id });
+      }
+      if (method === 'DELETE') {
+        const index = legalRows.findIndex(
+          (entry) =>
+            entry.status === 'draft' &&
+            url.searchParams.get('id') === `eq.${entry.id}` &&
+            url.searchParams.get('updated_at') === `eq.${entry.updated_at}`,
+        );
+        if (index < 0) return respond({ code: 'PGRST116' }, 406);
+        const [removed] = legalRows.splice(index, 1);
+        return respond({ id: removed.id });
       }
       const draft = {
         ...request.postDataJSON(),
@@ -195,7 +214,7 @@ test('collapses navigation on mobile and closes the workspace when access is rev
   page,
 }) => {
   const options = { allowed: true };
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 390, height: 360 });
   await page.clock.install();
   await backend(page, options);
   await page.goto('/admin/login');
@@ -205,7 +224,13 @@ test('collapses navigation on mobile and closes the workspace when access is rev
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await menu.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('navigation', { name: 'Editorial' })).toBeVisible();
+  const navigation = page.getByRole('navigation', { name: 'Editorial' });
+  await expect(navigation).toBeVisible();
+  await expect(navigation).toHaveCSS('scrollbar-width', 'none');
+  expect(await navigation.evaluate((nav) => nav.scrollHeight > nav.clientHeight)).toBe(true);
+  await navigation.hover();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => navigation.evaluate((nav) => nav.scrollTop)).toBeGreaterThan(0);
   await page.getByRole('link', { name: 'Admin Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Admin Settings' })).toBeVisible();
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
@@ -252,7 +277,7 @@ test('creates, previews, edits, publishes, filters, unpublishes and confirms del
   await page.locator('#article-title_en').fill('Together');
   await page.locator('#article-summary_en').fill('English summary');
   await page.locator('#article-content_en').fill('English body');
-  await page.locator('#article-category').fill('Communication');
+  await page.locator('#article-category').selectOption('category:Communication');
   await page.getByLabel('Cover image', { exact: true }).setInputFiles({
     name: 'cover.png',
     mimeType: 'image/png',
@@ -307,7 +332,7 @@ test('creates, previews, edits, publishes, filters, unpublishes and confirms del
   await expect(page.getByText('Article deleted.')).toBeVisible();
   await expect(page.getByText('No articles yet.')).toBeVisible();
 });
-test('saves an English-only draft and shows it in the French preview', async ({ page }) => {
+test('formats an English-only article and saves a reusable category', async ({ page }) => {
   await backend(page);
   await page.goto('/admin/login');
   await login(page);
@@ -317,12 +342,59 @@ test('saves an English-only draft and shows it in the French preview', async ({ 
   await expect(page.locator('#article-title_fr')).toHaveCount(0);
   await page.locator('#article-title_en').fill('English-only article');
   await page.locator('#article-summary_en').fill('English summary');
-  await page.locator('#article-content_en').fill('English body');
-  await page.locator('#article-category').fill('Communication');
+  await expect(page.getByRole('link', { name: 'Application Settings' })).toHaveCount(0);
+  const body = page.locator('#article-content_en');
+  await body.fill('English body');
+  await body.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(7, 7));
+  await page.getByRole('button', { name: 'Heading', exact: true }).click();
+  await expect(
+    page.locator('.reader').getByRole('heading', { name: 'English body' }),
+  ).toBeVisible();
+  await body.fill('First item\nSecond item');
+  await body.press('Control+a');
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(page.locator('.reader').getByRole('listitem')).toHaveCount(2);
+  await body.fill('Before fwdsfs after');
+  await body.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(7, 13));
+  await page.getByRole('button', { name: 'Quote', exact: true }).click();
+  await expect(page.locator('.reader .markdown > p')).toHaveText('Before "fwdsfs" after');
+  await page.getByRole('button', { name: 'Quote', exact: true }).click();
+  await expect(body).toHaveValue('Before fwdsfs after');
+  await body.fill('');
+  await page.getByRole('button', { name: 'Quote', exact: true }).click();
+  await page.keyboard.insertText('Typed quote');
+  await expect(page.locator('.reader .markdown > p')).toHaveText('"Typed quote"');
+  await body.fill('Strong and emphasized');
+  await body.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 7));
+  await page.getByRole('button', { name: 'Bold', exact: true }).click();
+  await expect(page.locator('.reader strong')).toHaveText('Strong');
+  await body.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(15, 25));
+  await page.getByRole('button', { name: 'Italic', exact: true }).click();
+  await expect(page.locator('.reader em')).toHaveText('emphasized');
+  await body.fill('Read more');
+  await body.press('Control+a');
+  await page.getByRole('button', { name: 'Link', exact: true }).click();
+  await page.keyboard.insertText('https://example.test');
+  await expect(page.locator('.reader').getByRole('link', { name: 'Read more' })).toHaveAttribute(
+    'href',
+    'https://example.test',
+  );
+  await body.fill(`${await body.inputValue()}\n\nfwdsfs`);
+  await body.evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(area.value.length - 6, area.value.length));
+  await page.getByRole('button', { name: 'Quote', exact: true }).click();
+  const categoryPicker = page.locator('#article-category');
+  await categoryPicker.selectOption('category:Communication');
+  await categoryPicker.selectOption('custom');
+  await page.getByLabel('New category').fill('Shared goals');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Article saved.')).toBeVisible();
   await page.getByRole('link', { name: 'Preview' }).click();
   await expect(page.getByRole('heading', { name: 'English-only article' })).toBeVisible();
+  await expect(page.getByText('"fwdsfs"', { exact: true })).toBeVisible();
+  await expect(page.getByText('Shared goals', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Articles', exact: true }).click();
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await expect(categoryPicker).toHaveValue('category:Shared goals');
 });
 test('requests a recovery link and exchanges a PKCE callback before password update', async ({
   page,
@@ -335,9 +407,7 @@ test('requests a recovery link and exchanges a PKCE callback before password upd
   await page.goto('/admin/reset-password?code=disposable-browser-code');
   await page.getByLabel('Password', { exact: true }).fill('new-password');
   await page.getByRole('button', { name: 'Set new password' }).click();
-  await expect(page.getByRole('status')).toHaveText(
-    'Password updated. Sign in with your new password.',
-  );
+  await expect(page.getByRole('status')).toHaveText('Password updated. Sign in with your new password.');
 });
 
 test('verifies an emailed reset code before accepting a new password', async ({ page }) => {
@@ -355,7 +425,9 @@ test('verifies an emailed reset code before accepting a new password', async ({ 
   await page.getByLabel('Password', { exact: true }).fill('new-password');
   await page.getByRole('button', { name: 'Set new password' }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
-  await expect(page.getByRole('status')).toHaveText('Password updated. Sign in with your new password.');
+  await expect(page.getByRole('status')).toHaveText(
+    'Password updated. Sign in with your new password.',
+  );
 });
 
 test('legal editor requires review, retains the published version and exposes only published content', async ({
@@ -386,7 +458,26 @@ test('legal editor requires review, retains the published version and exposes on
   await page.locator('input[type=date]').fill('2026-12-03');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByRole('cell', { name: 'Unpublished revision' })).toBeVisible();
+  const draft = page.getByRole('row', { name: /Unpublished revision/ });
+  const published = page.getByRole('row', { name: /Privacy fixture/ });
+  await expect(published.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+  await draft.getByRole('button', { name: 'Delete', exact: true }).click();
+  const deletion = page.getByRole('dialog');
+  await expect(deletion).toContainText('Delete this legal draft?');
+  await deletion.getByRole('button', { name: 'Cancel' }).click();
+  await expect(draft).toBeVisible();
+  await draft.getByRole('button', { name: 'Delete', exact: true }).click();
+  await deletion.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(draft).toHaveCount(0);
+  await expect(published).toBeVisible();
   await page.goto('/legal/privacy');
   await expect(page.getByRole('heading', { name: 'Privacy fixture' })).toBeVisible();
   await expect(page.getByText('Unpublished revision')).toHaveCount(0);
+  await page.goto('/admin/privacy-legal');
+  await published.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(deletion).toContainText('Remove this published document?');
+  await deletion.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(published).toHaveCount(0);
+  await page.goto('/legal/privacy');
+  await expect(page.getByText('No published document is currently available.')).toBeVisible();
 });

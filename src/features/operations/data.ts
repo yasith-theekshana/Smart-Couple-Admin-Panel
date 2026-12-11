@@ -18,6 +18,10 @@ export type WorkspacePage = {
   filtered: number;
   active: number | null;
 };
+export type WorkspaceNotificationPage = {
+  total: number;
+  rows: { id: string; event: 'owner_left' | 'partner_left' | 'deleted'; created_at: string }[];
+};
 export type DashboardData = {
   users: { total: number; verified: number; unverified: number; today: number; month: number };
   workspaces: { total: number; active: number | null };

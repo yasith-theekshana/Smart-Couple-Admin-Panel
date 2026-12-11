@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { z } from '@/lib/validation';
 import { LanguageSelect, useLocale } from '@/locales';
 import { useAuth } from './session';
 import { Brand, Notice } from '@/components/ui';

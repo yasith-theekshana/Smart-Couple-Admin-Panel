@@ -15,7 +15,6 @@ import {
   UsersRound,
   House,
   Megaphone,
-  Smartphone,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -42,9 +41,6 @@ const ContentPage = lazy(() =>
 );
 const PublicLegalPage = lazy(() =>
   import('@/features/operations/content').then(({ PublicLegalPage }) => ({ default: PublicLegalPage })),
-);
-const ApplicationSettingsPage = lazy(() =>
-  import('@/features/operations/settings').then(({ ApplicationSettingsPage }) => ({ default: ApplicationSettingsPage })),
 );
 
 function SignOut() {
@@ -129,7 +125,6 @@ const links = [
   { to: '/admin/workspaces', label: 'workspaceManagement', icon: House },
   { to: '/admin/articles', label: 'articles', icon: BookOpen },
   { to: '/admin/announcements', label: 'announcements', icon: Megaphone },
-  { to: '/admin/application-settings', label: 'applicationSettings', icon: Smartphone },
   { to: '/admin/privacy-legal', label: 'privacyLegal', icon: FileText },
   { to: '/admin/settings', label: 'adminSettings', icon: Settings },
 ];
@@ -244,7 +239,6 @@ const router = createBrowserRouter([
           { path: '/admin/users', element: <UsersPage /> },
           { path: '/admin/workspaces', element: <WorkspacesPage /> },
           { path: '/admin/announcements', element: <ContentPage key="announcements" /> },
-          { path: '/admin/application-settings', element: <ApplicationSettingsPage /> },
           { path: '/admin/privacy-legal', element: <ContentPage key="legal" legal /> },
         ],
       },
@@ -254,7 +248,7 @@ const router = createBrowserRouter([
   ...[
     '/login', '/forgot-password', '/reset-password', '/dashboard', '/articles',
     '/articles/new', '/articles/:id/edit', '/articles/:id/preview', '/settings',
-    '/users', '/workspaces', '/announcements', '/application-settings', '/privacy-legal',
+    '/users', '/workspaces', '/announcements', '/privacy-legal',
   ].map((path) => ({ path, element: <LegacyAdminRedirect /> })),
 ]);
 function LegacyAdminRedirect() {
