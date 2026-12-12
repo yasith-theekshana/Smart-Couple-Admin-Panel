@@ -405,13 +405,16 @@ function ContentEditor({
             .eq('updated_at', existing.updated_at)
         : client.from(table).insert(payload);
       const { error } = await query.select('id').single();
-      if (error) throw new Error(operationError(error));
+      if (error) {
+        if (legal && error.code === '23505') throw new Error('duplicateLegalVersion');
+        throw new Error(operationError(error, legal ? 'legalSaveError' : 'operationsError'));
+      }
       setDirty(false);
       await cache.invalidateQueries({ queryKey: ['operations'] });
       await cache.invalidateQueries({ queryKey: ['public-legal'] });
       close();
     } catch (error) {
-      show(error instanceof Error ? error.message : 'saveError');
+      show(error instanceof Error ? error.message : legal ? 'legalSaveError' : 'operationsError');
     } finally {
       busying(false);
       setConfirmPublish(false);
@@ -624,7 +627,7 @@ export function PublicLegalPage() {
         <Notice message="loading" positive />
       ) : q.isError ? (
         <>
-          <Notice message="loadError" />
+          <Notice message="operationsError" />
           <button className="button fit" onClick={() => void q.refetch()}>
             {t('retry')}
           </button>

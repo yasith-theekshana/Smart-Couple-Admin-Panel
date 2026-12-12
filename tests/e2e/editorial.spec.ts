@@ -118,6 +118,9 @@ async function backend(
         id: crypto.randomUUID(),
         updated_at: new Date().toISOString(),
       };
+      if (legalRows.some((row) => row.kind === draft.kind && row.version === draft.version)) {
+        return route.fulfill({ status: 409, json: { code: '23505' }, headers: { 'Access-Control-Allow-Origin': '*' } });
+      }
       legalRows.push(draft);
       return respond({ id: draft.id });
     }
@@ -454,8 +457,12 @@ test('legal editor requires review, retains the published version and exposes on
   await page.getByRole('button', { name: 'New revision' }).click();
   await expect(page.locator('input[maxlength="24"]')).toHaveValue('');
   await page.locator('input[maxlength="160"]').nth(1).fill('Unpublished revision');
-  await page.locator('input[maxlength="24"]').fill('2');
+  await page.locator('input[maxlength="24"]').fill('1');
   await page.locator('input[type=date]').fill('2026-12-03');
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText(/This version is already in use/)).toBeVisible();
+  await expect(page.locator('input[maxlength="160"]').nth(1)).toHaveValue('Unpublished revision');
+  await page.locator('input[maxlength="24"]').fill('2');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByRole('cell', { name: 'Unpublished revision' })).toBeVisible();
   const draft = page.getByRole('row', { name: /Unpublished revision/ });

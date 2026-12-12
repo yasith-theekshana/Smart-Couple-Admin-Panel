@@ -272,3 +272,26 @@
 
 ## 2026-12-12 - Git push and submission refresh started
 - Owner requested a Git push and updated source submission ZIP.
+
+## 2026-12-12 - Git push and submission refresh completed
+- Verified 853785e on origin/feature/admin-password-recovery. Rebuilt the admin and website ZIP with 59 files and the legal removal SQL. Verified extraction, credential exclusions, and preservation of the mobile ZIP.
+
+## 2026-12-12 · Android run started
+- Starting Pixel 7 with the latest local debug APK.
+
+## 2026-12-12 · Android run verified
+- Installed the latest local debug APK and confirmed SmartCouple was in the foreground on Pixel 7.
+
+- Android System UI briefly blocked the window. Restarted the emulator's System UI and verified SmartCouple owns the focused window.
+
+## 2026-12-12 - Hosted legal editor diagnosis started
+- Tracing the article error shown in Privacy & Legal.
+
+## 2026-12-12 - Legal editor checkpoint
+- Added duplicate version handling and a browser regression for correcting a rejected revision. Hosted error code remains unconfirmed.
+
+## 2026-12-12 - Legal editor verified locally
+- Build, lint, 10 unit tests and the focused Chromium test passed. A simulated 23505 response retained the revision and a different version saved successfully. No production changes or push.
+
+## 2026-12-13 - Legal editor push started
+- Publishing the verified editor changes on feature/admin-password-recovery. Untracked files excluded.
