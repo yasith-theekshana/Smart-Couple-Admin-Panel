@@ -71,8 +71,8 @@ export type Legal = {
 };
 export type PublishedLegal = Omit<Legal, 'id' | 'status' | 'updated_at'>;
 
-export function operationError(error: Parameters<typeof databaseError>[0]) {
-  const key = databaseError(error);
+export function operationError(error: Parameters<typeof databaseError>[0], fallback = 'operationsError') {
+  const key = databaseError(error, fallback);
   return key === 'migration' ? 'operationsMigration' : key;
 }
 
