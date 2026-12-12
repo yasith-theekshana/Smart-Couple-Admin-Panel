@@ -343,3 +343,9 @@
 
 ## 2026-12-13 - Website push started
 - Publishing the APK download, installation instructions and centered version with browser tests.
+
+## 2026-12-13 - Website push verified
+- Confirmed 7634f4db71a7a7916e7d48fe6df9faba027c438a on origin/feature/admin-password-recovery.
+
+## 2026-12-13 - Submission verification checkpoint and push started
+- Verified the restored admin ZIP checksum, documented dependencies and run instructions. Extracted tests passed with eight unit and nine browser cases. Development and preview sign-in pages loaded. Publishing the status update only.
