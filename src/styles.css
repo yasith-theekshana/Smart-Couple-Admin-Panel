@@ -966,10 +966,26 @@ dialog p {
   color: var(--site-accent);
   margin-bottom: 0.5rem;
 }
+.public-app .install-link {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin-top: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.install-steps {
+  list-style: decimal;
+  padding-inline-start: 1.4rem;
+  line-height: 1.55;
+}
+.install-steps li + li { margin-top: 0.65rem; }
+.install-steps li::marker { font-weight: 700; }
 .public-app-download h2 { margin-bottom: 0.6rem; }
 .public-app-release {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 0.55rem;
 }
 .public-app-release span {
