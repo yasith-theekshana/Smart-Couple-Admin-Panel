@@ -1,8 +1,8 @@
-﻿import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, CalendarDays, CheckSquare, Download, ShoppingBasket, Smartphone, Wallet } from 'lucide-react';
-import { httpsUrl } from '@/features/articles/model';
-import { client } from '@/lib/supabase';
 import { LanguageSelect, useLocale } from '@/locales';
+
+const apkUrl =
+  'https://pub-3e20f5bc016549e7903a9ea4744a9ac6.r2.dev/SmartCouple_Mobile_App_1.0.0.apk';
 
 const features = [
   {
@@ -35,9 +35,14 @@ const copy = {
     featureTitle: 'A shared place for everyday plans',
     download: 'Download',
     downloadTitle: 'Get SmartCouple for Android',
-    downloadIntro: 'Download the APK to your Android phone and open it to install SmartCouple.',
+    install: 'Installation instructions',
+    steps: [
+      'On your Android phone, tap Download Android APK.',
+      'Open Downloads and tap the SmartCouple APK file.',
+      'If Android asks for permission, tap Settings and enable “Allow from this source” only if you trust the download. Then go back.',
+      'Tap Install, then Open. If you changed the permission, turn it off again in Settings.',
+    ],
     apk: 'Download Android APK',
-    unavailable: 'The Android download is currently unavailable.',
     faqTitle: 'Frequently asked questions',
     faq: [
       ['How do I install the APK?', 'Open the downloaded file on your Android phone. If Android asks for permission, allow installation from the app you used to open the file and follow the prompts.'],
@@ -57,9 +62,14 @@ const copy = {
     featureTitle: 'Un espace commun pour le quotidien',
     download: 'Télécharger',
     downloadTitle: 'Installez SmartCouple sur Android',
-    downloadIntro: 'Téléchargez le fichier APK sur votre téléphone Android, puis ouvrez-le pour installer SmartCouple.',
+    install: 'Instructions d’installation',
+    steps: [
+      'Sur votre téléphone Android, appuyez sur Télécharger l’APK Android.',
+      'Dans Téléchargements, ouvrez le fichier APK de SmartCouple.',
+      'Si Android demande une autorisation, ouvrez les paramètres et activez « Autoriser cette source » uniquement si vous faites confiance au téléchargement. Revenez ensuite en arrière.',
+      'Appuyez sur Installer, puis sur Ouvrir. Si vous avez activé cette autorisation, désactivez-la ensuite dans les paramètres.',
+    ],
     apk: 'Télécharger l’APK Android',
-    unavailable: 'Téléchargement Android indisponible pour le moment.',
     faqTitle: 'Questions fréquentes',
     faq: [
       ['Comment installer le fichier APK ?', 'Ouvrez le fichier téléchargé sur votre téléphone Android. Si Android le demande, autorisez l’installation depuis l’application utilisée pour ouvrir le fichier, puis suivez les instructions.'],
@@ -75,24 +85,8 @@ const copy = {
 };
 
 export function PublicAppPage() {
-  const { lang, t } = useLocale();
+  const { lang } = useLocale();
   const text = copy[lang];
-  const release = useQuery({
-    queryKey: ['public-app-release'],
-    enabled: !!client,
-    queryFn: async ({ signal }) => {
-      if (!client) throw new Error('Missing Supabase configuration');
-      const { data, error } = await client
-        .from('app_release_settings')
-        .select('latest_version, apk_url')
-        .eq('singleton', true)
-        .abortSignal(signal)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
-  const apkUrl = release.data?.apk_url && httpsUrl(release.data.apk_url);
 
   return (
     <div className="public-app" id="top">
@@ -104,7 +98,7 @@ export function PublicAppPage() {
         </a>
         <nav aria-label={text.navigation}>
           <a href="#features">{text.features}</a>
-          <a href="#download">{text.download}</a>
+          <a href={apkUrl} download>{text.download}</a>
           <a href="#faq">FAQ</a>
         </nav>
         <LanguageSelect />
@@ -115,8 +109,11 @@ export function PublicAppPage() {
           <div className="public-app-intro">
             <h1 id="public-app-title">{text.headline}</h1>
             <p>{text.intro}</p>
-            <a className="button public-app-cta" href="#download">
-              {text.download} <ArrowDown size={17} aria-hidden="true" />
+            <a className="button public-app-cta" href={apkUrl} download>
+              {text.download} <Download size={17} aria-hidden="true" />
+            </a>
+            <a className="install-link" href="#download">
+              {text.install} <ArrowDown size={16} aria-hidden="true" />
             </a>
           </div>
           <div className="public-app-art" aria-hidden="true">
@@ -146,19 +143,17 @@ export function PublicAppPage() {
           <div>
             <Smartphone size={26} aria-hidden="true" />
             <h2 id="app-download-title">{text.downloadTitle}</h2>
-            <p>{text.downloadIntro}</p>
+            <ol className="install-steps" aria-label={text.install}>
+              {text.steps.map((step) => <li key={step}>{step}</li>)}
+            </ol>
           </div>
-          {apkUrl ? (
-            <div className="public-app-release">
-              <a className="button public-app-cta" href={apkUrl} download>
-                <Download size={19} aria-hidden="true" />
-                {text.apk}
-              </a>
-              <span>Version {release.data?.latest_version}</span>
-            </div>
-          ) : (
-            <p role="status">{client && release.isPending ? t('loading') : text.unavailable}</p>
-          )}
+          <div className="public-app-release">
+            <a className="button public-app-cta" href={apkUrl} download>
+              <Download size={19} aria-hidden="true" />
+              {text.apk}
+            </a>
+            <span>Version 1.0.0</span>
+          </div>
         </section>
 
         <section className="public-app-section public-app-faq" id="faq" aria-labelledby="app-faq-title">

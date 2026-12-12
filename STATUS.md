@@ -295,3 +295,51 @@
 
 ## 2026-12-13 - Legal editor push started
 - Publishing the verified editor changes on feature/admin-password-recovery. Untracked files excluded.
+
+## 2026-12-13 - Legal editor push verified
+- Confirmed c47d2a798a57f9c8392ae2206538b488a9c4f0c7 on origin/feature/admin-password-recovery.
+
+## 2026-12-13 - Admin ZIP started
+- Packaging c47d2a7 and the legal removal migration.
+
+## 2026-12-13 - Admin ZIP verified
+- Created SmartCouple_Admin_Website_c47d2a7.zip from Git with SQL extracted from the tracked migration patch. Archive integrity, editor fix and local environment exclusions checked.
+
+## 2026-12-13 - Website download check started
+- Checking the supplied R2 address and local APK names.
+
+## 2026-12-13 - Website download verified locally
+- R2 root returned 404. Build 6 Debug returned HTTP 200 with the local APK size. Linked all three download controls directly to this file instead of querying release settings. Build and two homepage tests passed. No deployment.
+
+## 2026-12-13 - Android installation instructions started
+- Adding bilingual steps to the website download section.
+
+## 2026-12-13 - Installation guide verified locally
+- Added a guide link and four localized steps. Lint, build and both homepage tests passed. No deployment.
+
+## 2026-12-13 - Download URL replacement started
+- Switching all website download controls to the owner-supplied R2 root.
+
+## 2026-12-13 - Download link replacement verified locally
+- All three links target the exact R2 root. Removed Build 6 label. Both homepage browser tests passed. Root returned HTTP 404. No deployment.
+
+## 2026-12-13 - New R2 APK check
+- Root still returns 404. SmartCouple_Mobile_App_1.0.0.apk returns 200 with matching local size. Updating direct download links.
+
+## 2026-12-13 - New direct link verified
+- Both homepage tests passed with all three links targeting the new APK. No deployment.
+
+## 2026-12-13 - APK version label started
+- Adding Version 1.0.0 beside the download.
+
+## 2026-12-13 - APK version label verified
+- Desktop and mobile homepage tests passed with Version 1.0.0 visible. No deployment.
+
+## 2026-12-13 - Version alignment started
+- Centering the version beneath the APK button.
+
+## 2026-12-13 - Version alignment verified
+- Both homepage tests passed. Button and label centers matched within one pixel on desktop and mobile, including French on mobile.
+
+## 2026-12-13 - Website push started
+- Publishing the APK download, installation instructions and centered version with browser tests.
